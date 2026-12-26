@@ -1,584 +1,334 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>HOLLOW WAKE — D01 / INTAKE (GLB + PBR)</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>HOLLOW WAKE — D01 / INTAKE</title>
 <style>
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a0b;color:#d9e3df;font-family:monospace}
-  canvas{display:block;width:100%;height:100%}
-
-  #hud{position:fixed;inset:0;pointer-events:none;z-index:2}
-  #mission{position:absolute;top:14px;left:14px;background:#061010cc;border:1px solid #b8895644;padding:10px 12px;max-width:56vw}
-  .kicker{font-size:10px;letter-spacing:.2em;color:#e5b77e;margin-bottom:6px}
-  #objective{font-size:13px;letter-spacing:.04em;color:#eef4f1}
-  #distance{margin-top:6px;font-size:11px;color:#eab978}
-
-  #status{position:absolute;top:14px;right:14px;background:#061010cc;border:1px solid #b8895644;padding:10px 12px;font-size:10px;letter-spacing:.08em;color:#aab8b1;text-align:right;line-height:1.55}
-  #status b{color:#e9efe9}
-
-  #threat{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:10px;letter-spacing:.18em;color:#ff8469;background:#260907dd;border:1px solid #a83c2d;padding:5px 10px;opacity:0;transition:.2s}
-  #reticle{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);border:1px solid #d5b17d99;border-radius:50%}
-  #reticle:after{content:"";position:absolute;inset:7px;background:#e8bd80;border-radius:50%}
-  #hitmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:24px monospace;color:#ff9e64;opacity:0}
-  #damage{position:absolute;inset:0;background:#9c1d16;opacity:0;transition:opacity .2s}
-
-  #prompt{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);font-size:11px;letter-spacing:.12em;color:#f0c48c;background:#071012dd;padding:8px 12px;border:1px solid #b8895666;opacity:0;transition:.2s;white-space:nowrap}
-  #toast{position:absolute;top:92px;left:50%;transform:translateX(-50%);padding:8px 14px;background:#101a19ee;border:1px solid #c38d5a77;color:#f0c48c;font-size:11px;letter-spacing:.08em;opacity:0;transition:.25s;text-align:center;max-width:86vw}
-
-  #bottom{position:absolute;bottom:14px;left:0;width:100%;display:flex;justify-content:center;gap:18px;color:#d1dad6cc;font-size:10px;letter-spacing:.12em}
-  #vignette{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,transparent 35%,#000b 100%)}
-
-  #start,#dead{position:fixed;inset:0;background:#030809f2;display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
-  #dead{display:none}
-  .panel{width:min(480px,92vw);padding:26px;border:1px solid #b8895666;background:#07100f;box-shadow:0 20px 60px #000}
-  .panel h1{font-size:32px;letter-spacing:.08em;margin:6px 0 12px;color:#e6e9e4}
-  .panel p{font-size:12px;line-height:1.65;color:#aab8b1;margin:0 0 16px}
-  button.primary{font:600 13px monospace;letter-spacing:.16em;color:#08100f;background:#d7ad78;border:0;padding:13px 20px;cursor:pointer;width:100%}
-  #load-status{margin-top:12px;font-size:11px;color:#e5b77e;line-height:1.5}
-  #boot-error{display:none;margin-top:12px;padding:10px;border:1px solid #a85b4b;color:#f0b4a5;font-size:11px;line-height:1.5;word-break:break-word}
-
-  #touch{display:none;position:fixed;left:0;right:0;bottom:18px;height:120px;z-index:4;pointer-events:none}
-  #stick{position:absolute;left:18px;bottom:0;width:112px;height:112px;border:1px solid #c4d2c355;border-radius:50%;background:#10201d77;pointer-events:auto;touch-action:none}
-  #nub{position:absolute;left:35px;top:35px;width:42px;height:42px;border-radius:50%;background:#d7ad7899;border:1px solid #f4d2a4}
-  #actions{position:absolute;right:16px;bottom:18px;display:flex;gap:10px;pointer-events:auto}
-  #actions button{width:58px;height:58px;border-radius:50%;padding:0;background:#14201ddd;color:#e9c18d;border:1px solid #d7ad7899;font:600 10px monospace}
-
-  @media(pointer:coarse),(max-width:768px){
-    #touch{display:block}
-    #bottom{display:none}
-  }
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap');
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a0b;color:#d9e3df;font-family:'IBM Plex Mono',monospace}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+#mission{position:absolute;top:5.5%;left:5%;text-shadow:0 2px 12px #000}
+.kicker{font-size:12px;letter-spacing:.28em;color:#e5b77e;margin-bottom:12px}
+#objective{font-size:clamp(15px,2.4vw,25px);letter-spacing:.04em}
+#distance{position:absolute;left:59%;top:56%;color:#eab978;font-size:15px;text-shadow:0 0 12px #e6a75e}
+#reticle{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);border:1px solid #d5b17d88;border-radius:50%}
+#reticle:after{content:"";position:absolute;inset:7px;background:#e8bd80;border-radius:50%}
+#prompt{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);font-size:12px;letter-spacing:.12em;color:#f0c48c;background:#071012bb;padding:10px 14px;border:1px solid #b8895655;opacity:0;transition:.2s;white-space:nowrap}
+#bottom{position:absolute;bottom:3.5%;left:0;width:100%;display:flex;justify-content:space-around;color:#d1dad6;font-size:11px;letter-spacing:.14em;text-shadow:0 2px 8px #000}
+#status{position:absolute;right:5%;top:5%;font-size:10px;letter-spacing:.15em;color:#9daaa4;text-align:right}
+#toast{position:absolute;top:18%;left:50%;transform:translateX(-50%);padding:12px 18px;background:#101a19dd;border:1px solid #c38d5a77;color:#f0c48c;font-size:12px;letter-spacing:.1em;opacity:0;transition:.3s;text-align:center}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,#0009 100%);box-shadow:inset 0 0 120px #000a}
+#scan{position:fixed;inset:0;pointer-events:none;opacity:.12;background:repeating-linear-gradient(0deg,transparent 0 3px,#b9d1c5 4px,transparent 5px)}
+#start{position:fixed;inset:0;background:linear-gradient(90deg,#030809ed,#03080999),url('') center/cover;display:flex;align-items:center;justify-content:center;z-index:5}
+.panel{width:min(540px,88vw);padding:34px;border:1px solid #b8895666;background:#07100ff0;box-shadow:0 20px 80px #000}
+.panel .kicker{margin:0 0 18px}.panel h1{font:700 clamp(34px,7vw,58px) 'Rajdhani',sans-serif;letter-spacing:.08em;margin:0;color:#e6e9e4}.panel p{font-size:12px;line-height:1.8;color:#aab8b1;margin:8px 0 24px}
+button{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#08100f;background:#d7ad78;border:0;padding:14px 22px;cursor:pointer}
+#touch{display:none;position:fixed;inset:auto 0 5% 0;z-index:3;pointer-events:none}
+#stick{position:absolute;left:6%;bottom:0;width:116px;height:116px;border:1px solid #c4d2c344;border-radius:50%;background:#10201d66;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:36px;top:36px;width:42px;height:42px;border-radius:50%;background:#d7ad7888;border:1px solid #f4d2a4}
+#actions{position:absolute;right:6%;bottom:8px;display:flex;gap:12px;pointer-events:auto}
+#actions button{width:64px;height:64px;border-radius:50%;padding:0;background:#14201dcc;color:#e9c18d;border:1px solid #d7ad7888;font-size:10px}
+@media(pointer:coarse){#touch{display:block}#bottom{display:none}#mission{top:3%}#status{top:3%}}
+#vignette{background:radial-gradient(ellipse at center,transparent 28%,#000b 100%);box-shadow:inset 0 0 170px #000d}
+#scan{opacity:.075}
 </style>
 </head>
 <body>
-
-<div id="dead">
-  <div class="panel" style="text-align:center">
-    <div class="kicker">SUIT FAILURE / SIGNAL LOST</div>
-    <h1>ВЫ НЕ ОДНИ</h1>
-    <p>Связь с оператором потеряна. Экипаж больше не отвечает.</p>
-    <button class="primary" id="retry">ПЕРЕЗАПУСТИТЬ ЭПИЗОД</button>
-  </div>
-</div>
-
-<div id="start">
-  <div class="panel">
-    <div class="kicker">HOLLOW WAKE / EPISODE 01</div>
-    <h1>THE INTAKE</h1>
-    <p>Корабль «ЭРЕБУС» не отвечает 19 часов. Система безопасности отрезала турбинный зал.<br><br><b>ЗАДАЧА:</b> найти печать доступа и восстановить питание шлюза.</p>
-    <button class="primary" id="begin">НАЧАТЬ СМЕНУ</button>
-    <div id="load-status">Инициализация PBR-карт и модели ./models/suit_p03.glb...</div>
-    <div id="boot-error"></div>
-    <p style="margin:14px 0 0;font-size:10px;color:#7e8e88">ПК: WASD · мышь · Shift · E · ЛКМ · R · ESC<br>Android: левый джойстик · правые кнопки RUN / USE / FIRE</p>
-  </div>
-</div>
-
-<div id="hud">
-  <div id="mission">
-    <div class="kicker">D01 / INTAKE</div>
-    <div id="objective">НАЙТИ ПЕЧАТЬ ДОСТУПА</div>
-    <div id="distance">ДИСТАНЦИЯ: -- М</div>
-  </div>
-  <div id="status">
-    P-03: <b id="health">100</b>%<br>
-    O₂: <b>74 MIN</b><br>
-    ЗАРЯД: <b id="ammo">12 / 36</b>
-  </div>
-  <div id="threat">HOSTILE CONTACT</div>
-  <div id="reticle"></div>
-  <div id="hitmark">×</div>
-  <div id="damage"></div>
-  <div id="prompt">[ E ] INTERACT</div>
-  <div id="toast"></div>
-  <div id="bottom"><span>WASD MOVE</span><span>SHIFT RUN</span><span>E INTERACT</span><span>CLICK FIRE</span><span>R RELOAD</span></div>
-</div>
-
-<div id="vignette"></div>
-
-<div id="touch">
-  <div id="stick"><div id="nub"></div></div>
-  <div id="actions">
-    <button id="run">RUN</button>
-    <button id="use">USE</button>
-    <button id="fire">FIRE</button>
-  </div>
-</div>
-
+<div id="dead" style="display:none;position:fixed;inset:0;z-index:6;background:#030708ed;align-items:center;justify-content:center;text-align:center"><div class="panel"><div class="kicker">SUIT FAILURE / SIGNAL LOST</div><h1>YOU ARE NOT ALONE</h1><p>Связь с оператором потеряна. Экипаж больше не отвечает.</p><button id="retry">RESTART EPISODE</button></div></div><div id="start"><div class="panel"><div class="kicker">HOLLOW WAKE&nbsp;&nbsp; / &nbsp;&nbsp;EPISODE 01</div><h1>THE INTAKE</h1><p>Корабль «ЭРЕБУС» не отвечает уже 19 часов. Система безопасности отрезала турбинный зал от жилого сектора.<br><br><b>ЗАДАЧА:</b> найти защитный ключ доступа и восстановить питание шлюза.</p><button id="begin">НАЧАТЬ СМЕНУ</button><div id="boot-error" style="display:none;margin-top:16px;padding:12px;border:1px solid #a85b4b;color:#f0b4a5;font-size:11px;line-height:1.6">Движок не загрузился. Откройте игру через локальный сервер и проверьте подключение к интернету.</div><p style="margin:18px 0 0;font-size:10px">WASD — движение · мышь — обзор · SHIFT — бег · E — действие · ЛКМ — огонь · R — перезарядка · ESC — курсор</p></div></div>
+<div id="hud"><div id="mission"><div class="kicker">D01&nbsp;&nbsp; / &nbsp;&nbsp;INTAKE</div><div id="objective">Recover the access seal</div></div><div id="status">SUIT INTEGRITY&nbsp;&nbsp; <span id="health">100</span>%<br>O₂ RESERVE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 74 MIN<br><span id="ammo">CHARGE CELLS&nbsp;&nbsp; 12 / 36</span></div><div id="threat" style="position:absolute;right:5%;top:15%;font-size:10px;letter-spacing:.16em;color:#d58d72;opacity:0">HOSTILE CONTACT</div><div id="distance">9 M</div><div id="reticle"></div><div id="hitmark" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:24px monospace;color:#e8a56f;opacity:0">×</div><div id="damage" style="position:absolute;inset:0;background:#9c1d16;opacity:0;transition:opacity .25s"></div><div id="prompt">[ E ] &nbsp; INTERACT</div><div id="toast"></div><div id="bottom"><span>W A S D&nbsp;&nbsp; MOVE</span><span>SHIFT&nbsp;&nbsp; RUN</span><span>E&nbsp;&nbsp; INTERACT</span><span>CLICK&nbsp;&nbsp; FIRE</span><span>R&nbsp;&nbsp; RELOAD</span><span>ESC&nbsp;&nbsp; CURSOR</span></div></div>
+<div id="vignette"></div><div id="scan"></div>
+<div id="touch"><div id="stick"><div id="nub"></div></div><div id="actions"><button id="run">RUN</button><button id="use">USE</button><button id="fire">FIRE</button></div></div>
 <script>
-window.__hwStarted = false;
-function showBootError(msg) {
-  const box = document.getElementById('boot-error');
-  if (box) { box.style.display = 'block'; box.textContent = msg; }
-}
-window.addEventListener('error', (e) => {
-  showBootError('Ошибка: ' + (e.message || 'проверьте интернет и запуск через http://localhost или GitHub Pages.'));
+window.__hwBooted = false;
+window.addEventListener('error', function(){
+  var box=document.getElementById('boot-error');
+  if(box){box.style.display='block';box.textContent='Ошибка загрузки игрового движка. Проверьте интернет и запуск через http://localhost, а не через file://.';}
 });
-window.addEventListener('unhandledrejection', (e) => {
-  showBootError('Ошибка загрузки: ' + (e.reason && e.reason.message ? e.reason.message : 'проверьте папки ./textures/ и ./models/.'));
+window.addEventListener('unhandledrejection', function(){
+  var box=document.getElementById('boot-error');
+  if(box){box.style.display='block';box.textContent='Не удалось загрузить ресурсы игры. Проверьте интернет и запуск через локальный сервер.';}
 });
-document.getElementById('begin').addEventListener('click', () => {
-  document.getElementById('start').style.display = 'none';
-  window.__hwStarted = true;
-  if (typeof window.__hwStart === 'function') window.__hwStart();
+document.addEventListener('DOMContentLoaded', function(){
+  var b=document.getElementById('begin');
+  if(b)b.addEventListener('click',function(){setTimeout(function(){
+    if(!window.__hwBooted){var box=document.getElementById('boot-error');if(box){box.style.display='block';box.textContent='Игровой модуль не запустился. Вероятнее всего, браузер заблокировал Three.js при открытии HTML напрямую. Запустите папку через локальный сервер (http://localhost:8000).';}}
+  },500);},true);
 });
-document.getElementById('retry').addEventListener('click', () => location.reload());
 </script>
-
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  }
-}
-</script>
-
 <script type="module">
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { SSAOPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/SSAOPass.js';
+import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
+import { EXRLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/EXRLoader.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07100f);scene.fog=new THREE.FogExp2(0x07100f,.038);
+const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.useLegacyLights=false;document.body.appendChild(renderer.domElement);
+// Neutral industrial reflection environment: gives metal and coated surfaces believable highlights.
+const pmrem=new THREE.PMREMGenerator(renderer);
+const roomEnv=new RoomEnvironment();scene.environment=pmrem.fromScene(roomEnv,.04).texture;roomEnv.dispose();
+// Cinematic post-processing. SSAO grounds objects; bloom catches practical lamps and hot metal.
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const ssao=new SSAOPass(scene,camera,innerWidth,innerHeight);
+ssao.kernelRadius=12;ssao.minDistance=.001;ssao.maxDistance=.16;composer.addPass(ssao);
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.32,.42,.78);
+composer.addPass(bloom);
+scene.add(new THREE.HemisphereLight(0x9bb7b5,0x10100d,1.15));
+const key=new THREE.DirectionalLight(0x9ab8b1,1.25);key.position.set(-5,12,4);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-18;key.shadow.camera.right=18;key.shadow.camera.top=18;key.shadow.camera.bottom=-18;key.shadow.bias=-.00018;key.shadow.normalBias=.025;scene.add(key);
+const warm=new THREE.PointLight(0xffa65e,2.4,16);warm.position.set(3,2.8,-7);scene.add(warm);
+const blue=new THREE.PointLight(0x72b5b4,1.5,20);blue.position.set(-3,3,-17);scene.add(blue);
+// Tileable procedural micro-surface maps. No external texture pack required for this pass.
+function makeNoiseTexture(size=256){
+ const cv=document.createElement('canvas');cv.width=cv.height=size;const cx=cv.getContext('2d');
+ const im=cx.createImageData(size,size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=(y*size+x)*4;let n=105+Math.random()*110;
+  // Fine grain plus sparse darker corrosion flecks.
+  if(Math.random()>.992)n*=.28;
+  im.data[i]=im.data[i+1]=im.data[i+2]=n;im.data[i+3]=255;
+ }
+ cx.putImageData(im,0,0);const tx=new THREE.CanvasTexture(cv);
+ tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(3,3);
+ tx.colorSpace=THREE.NoColorSpace;tx.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tx;
+}
+const microNoise=makeNoiseTexture();
+// 4K Poly Haven Metal Plate PBR set supplied with this build.
+// EXR maps retain high dynamic range; JPG/PNG are ordinary browser textures.
+const texLoader=new THREE.TextureLoader();
+const exrLoader=new EXRLoader();
+const plateDiffuse=texLoader.load('./textures/metal_plate_diff_4k.jpg');
+plateDiffuse.colorSpace=THREE.SRGBColorSpace;
+plateDiffuse.wrapS=plateDiffuse.wrapT=THREE.RepeatWrapping;
+plateDiffuse.repeat.set(2,2);
+const plateNormal=exrLoader.load('./textures/metal_plate_nor_gl_4k.exr');
+plateNormal.wrapS=plateNormal.wrapT=THREE.RepeatWrapping;plateNormal.repeat.set(2,2);
+const plateRough=exrLoader.load('./textures/metal_plate_rough_4k.exr');
+plateRough.wrapS=plateRough.wrapT=THREE.RepeatWrapping;plateRough.repeat.set(2,2);
+const plateMetal=exrLoader.load('./textures/metal_plate_metal_4k.exr');
+plateMetal.wrapS=plateMetal.wrapT=THREE.RepeatWrapping;plateMetal.repeat.set(2,2);
+const plateDisp=texLoader.load('./textures/metal_plate_disp_4k.png');
+plateDisp.wrapS=plateDisp.wrapT=THREE.RepeatWrapping;plateDisp.repeat.set(2,2);
+// Second material set: brushed industrial alloy for structural ribs, machinery and trim.
+const alloyColor=texLoader.load('./textures/Metal010_2K-PNG_Color.png');
+alloyColor.colorSpace=THREE.SRGBColorSpace;
+alloyColor.wrapS=alloyColor.wrapT=THREE.RepeatWrapping;alloyColor.repeat.set(2,2);
+const alloyNormal=texLoader.load('./textures/Metal010_2K-PNG_NormalGL.png');
+alloyNormal.wrapS=alloyNormal.wrapT=THREE.RepeatWrapping;alloyNormal.repeat.set(2,2);
+const alloyRough=texLoader.load('./textures/Metal010_2K-PNG_Roughness.png');
+alloyRough.wrapS=alloyRough.wrapT=THREE.RepeatWrapping;alloyRough.repeat.set(2,2);
+const alloyMetal=texLoader.load('./textures/Metal010_2K-PNG_Metalness.png');
+alloyMetal.wrapS=alloyMetal.wrapT=THREE.RepeatWrapping;alloyMetal.repeat.set(2,2);
+const alloyDisp=texLoader.load('./textures/Metal010_2K-PNG_Displacement.png');
+alloyDisp.wrapS=alloyDisp.wrapT=THREE.RepeatWrapping;alloyDisp.repeat.set(2,2);
 
-const loadStatus = document.getElementById('load-status');
-const manager = new THREE.LoadingManager();
-manager.onProgress = (url, loaded, total) => {
-  const name = url.split('/').pop();
-  loadStatus.textContent = `Загрузка: ${loaded} / ${total} (${name})`;
-};
-manager.onLoad = () => {
-  loadStatus.textContent = 'Все карты и 3D-модель костюма загружены.';
-};
-manager.onError = (url) => {
-  console.warn('Не удалось загрузить:', url);
-  loadStatus.textContent = `Ошибка загрузки: ${url.split('/').pop()}`;
-};
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x07100f);
-scene.fog = new THREE.FogExp2(0x07100f, 0.038);
-
-const camera = new THREE.PerspectiveCamera(67, innerWidth / innerHeight, 0.1, 160);
-
-const renderer = new THREE.WebGLRenderer({
-  antialias: true,
-  powerPreference: 'high-performance'
+const mat=(c,r=.7,m=0)=>new THREE.MeshPhysicalMaterial({
+ color:c,roughness:r,metalness:m,roughnessMap:microNoise,bumpMap:microNoise,
+ bumpScale:m>.5?.018:.009,clearcoat:m>.5?.22:.08,clearcoatRoughness:.42,
+ envMapIntensity:m>.5?1.15:.55
 });
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-document.body.appendChild(renderer.domElement);
-
-const pmrem = new THREE.PMREMGenerator(renderer);
-const roomEnv = new RoomEnvironment();
-scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
-roomEnv.dispose();
-
-scene.add(new THREE.HemisphereLight(0x9bb7b5, 0x10100d, 1.2));
-const key = new THREE.DirectionalLight(0x9ab8b1, 1.3);
-key.position.set(-5, 12, 4);
-key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.left = -18; key.shadow.camera.right = 18;
-key.shadow.camera.top = 18; key.shadow.camera.bottom = -18;
-key.shadow.bias = -0.00018; key.shadow.normalBias = 0.025;
-scene.add(key);
-
-const warm = new THREE.PointLight(0xffa65e, 2.5, 16); warm.position.set(3, 2.8, -7); scene.add(warm);
-const blue = new THREE.PointLight(0x72b5b4, 1.6, 20); blue.position.set(-3, 3, -17); scene.add(blue);
-
-// --- ЗАГРУЗКА PBR-КОМПЛЕКТОВ ---
-const texLoader = new THREE.TextureLoader(manager);
-const exrLoader = new EXRLoader(manager);
-const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-
-function cfgTex(tx, rx = 2, ry = 2, isColor = false) {
-  tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
-  tx.repeat.set(rx, ry);
-  tx.anisotropy = maxAniso;
-  tx.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  return tx;
+const steel=mat(0x263431,.42,.8),dark=mat(0x111b1a,.65,.65),floorMat=mat(0x202c29,.32,.72),trim=mat(0x59645b,.4,.7),amber=mat(0xe59a50,.3,.3),glass=mat(0x7bb5ae,.2,.3);
+// Assign the scanned 4K material to primary ship plating and floor panels.
+for(const target of [steel,floorMat]){
+ target.map=plateDiffuse;target.normalMap=plateNormal;target.roughnessMap=plateRough;
+ target.metalnessMap=plateMetal;target.displacementMap=plateDisp;
+ target.displacementScale=.018;target.normalScale.set(.72,.72);
+ target.needsUpdate=true;
+}
+// Brushed alloy is deliberately darker and less reflective than the primary deck plating.
+for(const target of [dark,trim]){
+ target.map=alloyColor;target.normalMap=alloyNormal;target.roughnessMap=alloyRough;
+ target.metalnessMap=alloyMetal;target.displacementMap=alloyDisp;
+ target.displacementScale=.009;target.normalScale.set(.55,.55);
+ target.needsUpdate=true;
 }
 
-const plateDiffuse = cfgTex(texLoader.load('./textures/metal_plate_diff_4k.jpg'), 2, 2, true);
-const plateNormal  = cfgTex(exrLoader.load('./textures/metal_plate_nor_gl_4k.exr'), 2, 2, false);
-const plateRough   = cfgTex(exrLoader.load('./textures/metal_plate_rough_4k.exr'), 2, 2, false);
-const plateMetal   = cfgTex(exrLoader.load('./textures/metal_plate_metal_4k.exr'), 2, 2, false);
-const plateDisp    = cfgTex(texLoader.load('./textures/metal_plate_disp_4k.png'), 2, 2, false);
+function box(parent,x,y,z,sx,sy,sz,material,cast=true){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,x,y,z,r1,r2,h,material,axis='y'){let o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,12),material);o.position.set(x,y,z);if(axis==='x')o.rotation.z=Math.PI/2;if(axis==='z')o.rotation.x=Math.PI/2;o.castShadow=true;parent.add(o);return o}
+// corridor shell
+box(scene,0,-.35,-14,10,.7,38,floorMat);box(scene,0,5,-14,10,.5,38,dark);
+box(scene,-5,2.3,-14,.5,5,38,steel);box(scene,5,2.3,-14,.5,5,38,steel);
+for(let z=4;z>-33;z-=4){
+ box(scene,0,4.7,z,9.7,.22,.28,trim);box(scene,-4.65,2.4,z,.22,4.7,.28,trim);box(scene,4.65,2.4,z,.22,4.7,.28,trim);
+ box(scene,0,.03,z,9.7,.08,.08,trim);
+ // ceiling ribs
+ for(let x of [-3.8,-2.5,2.5,3.8])cyl(scene,x,4.25,z, .11,.11,3.6,dark,'z');
+ // floor grates
+ for(let x of [-3.8,3.8])box(scene,x,.045,z-1,1.6,.06,3.2,dark);
+}
+for(let z=1;z>-34;z-=2.2){
+ box(scene,-4.72,1.1,z,.16,1.1,.16,dark);box(scene,4.72,1.1,z,.16,1.1,.16,dark);
+ if(Math.round(z*10)%2===0){let l=new THREE.PointLight(0xffa45a,.45,4);l.position.set(4.35,.55,z);scene.add(l);box(scene,4.45,.55,z,.08,.12,.38,amber,false)}
+}
+// overhead cable bundles and ducts
+for(let i=0;i<7;i++){let x=-3.3+i*1.1;cyl(scene,x,4.35,-13, .09+i%2*.04,.09+i%2*.04,35,dark,'z')}
+for(let z=2;z>-31;z-=8){box(scene,-2.8,3.5,z,1.2,.35,2.4,dark);box(scene,2.8,3.5,z,1.2,.35,2.4,steel)}
+// distant bulkhead door
+box(scene,0,2.1,-32,4.4,4.3,.5,dark);box(scene,0,2.1,-31.72,3.5,3.6,.15,steel);
+box(scene,-.9,2.1,-31.6,.12,3.1,.12,amber,false);box(scene,.9,2.1,-31.6,.12,3.1,.12,amber,false);
+for(let x of [-.35,.35]){box(scene,x,2.2,-31.48,.13,.8,.08,amber,false)}
+// side machinery and pipes
+for(let side of [-1,1])for(let i=0;i<10;i++){let z=1-i*3.3,x=side*4.25;
+ box(scene,x,1.7,z,.45,2.8,1.15,i%2?steel:dark);
+ cyl(scene,side*3.7,3.1,z-.4,.13,.13,2.7,trim,'z');
+ cyl(scene,side*4.1,3.6,z+.3,.08,.08,2.2,dark,'z');
+ box(scene,side*4.48,2.7,z-.5,.08,.16,.28,amber,false);
+}
+// overhead hanging mechanical arms
+for(let i=0;i<4;i++){let z=-4-i*6;let arm=box(scene,-2.5,4.1,z,3.2,.24,.35,steel);arm.rotation.z=-.25;box(scene,-3.9,3.5,z-.5,.25,1.1,.35,dark)}
+// wet reflective puddle hints
+const puddleMat=new THREE.MeshPhysicalMaterial({color:0x78918b,roughness:.075,metalness:.58,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.28,envMapIntensity:1.6});
+for(let i=0;i<15;i++){let p=new THREE.Mesh(new THREE.CircleGeometry(.35+Math.random()*.65,24),puddleMat);p.rotation.x=-Math.PI/2;p.scale.y=.35;p.position.set((Math.random()-.5)*7,.012,-Math.random()*29);scene.add(p)}
+// dust particles
+const dustGeo=new THREE.BufferGeometry(),dustN=500,dustPos=new Float32Array(dustN*3);for(let i=0;i<dustN;i++){dustPos[i*3]=(Math.random()-.5)*9;dustPos[i*3+1]=Math.random()*4.6;dustPos[i*3+2]=-Math.random()*36}dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));scene.add(new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x9dbab0,size:.025,transparent:true,opacity:.45})));
+ 
+// Layered haze shafts and emissive practical fixtures create depth without expensive true volumetrics.
+const beamMat=new THREE.MeshBasicMaterial({color:0x8db7ad,transparent:true,opacity:.045,depthWrite:false,side:THREE.DoubleSide});
+for(let i=0;i<5;i++){
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.15,1.15,5.5,20,1,true),beamMat);
+ beam.position.set(-2.8+i*1.35,2.4,-7-i*4.5);beam.rotation.z=(i-2)*.12;scene.add(beam);
+}
+const emissiveAmber=new THREE.MeshStandardMaterial({color:0xffa45b,emissive:0xff6a22,emissiveIntensity:2.4,roughness:.35});
+for(let z=1;z>-32;z-=4){
+ for(let side of [-1,1]){
+  const strip=box(scene,side*4.15,.22,z,.42,.035,1.15,emissiveAmber,false);
+  strip.material=emissiveAmber;
+ }
+}
+// player suit
+const player=new THREE.Group();scene.add(player);player.position.set(-1.25,0,2.5);
+const suit=mat(0x414d43,.55,.72),black=mat(0x101918,.5,.55),ivory=mat(0x8a927e,.65,.35);
+function part(parent,x,y,z,sx,sy,sz,m){return box(parent,x,y,z,sx,sy,sz,m)}
+part(player,0,1.25,0,.82,1.05,.48,suit);part(player,0,1.85,.02,.65,.62,.58,ivory);
+part(player,0,2.22,.04,.55,.42,.48,black);part(player,0,2.2,.3,.4,.15,.05,glass);
+part(player,-.52,1.28,0,.25,.9,.35,black);part(player,.52,1.28,0,.25,.9,.35,black);
+part(player,-.48,.65,0,.28,.7,.34,suit);part(player,.48,.65,0,.28,.7,.34,suit);
+part(player,-.48,.18,.04,.32,.25,.5,black);part(player,.48,.18,.04,.32,.25,.5,black);
+part(player,0,1.25,-.36,.62,.82,.22,black);part(player,-.02,1.3,-.49,.42,.25,.08,ivory);
+part(player,-.03,1.3,-.54,.28,.08,.03,black);
+part(player,-.53,1.95,0,.28,.3,.3,trim);part(player,.53,1.95,0,.28,.3,.3,trim);
+part(player,-.62,1.25,.04,.22,.45,.28,ivory);part(player,.62,1.25,.04,.22,.45,.28,ivory);
+part(player,.63,1.3,.2,.06,.24,.04,amber);
+// Armor paneling, fasteners, ribbed life-support pack and small status LEDs.
+for(let side of [-1,1]){
+ part(player,side*.37,1.48,.255,.19,.28,.045,trim);
+ for(let j=0;j<4;j++)cyl(player,side*.39,1.39+j*.065,.285,.018,.018,.025,black,'z');
+}
+for(let j=0;j<5;j++)part(player,-.02,1.05-j*.12,-.49,.48,.025,.035,trim);
+const lifeLED= new THREE.MeshStandardMaterial({color:0x75d3c2,emissive:0x38bda8,emissiveIntensity:2});
+part(player,-.28,1.73,.3,.055,.055,.025,lifeLED);part(player,.28,1.73,.3,.055,.055,.025,amber);
+const labelCanvas=document.createElement('canvas');labelCanvas.width=256;labelCanvas.height=128;let ctx=labelCanvas.getContext('2d');ctx.fillStyle='#18221f';ctx.fillRect(0,0,256,128);ctx.fillStyle='#d5d9c8';ctx.font='bold 54px monospace';ctx.fillText('P-03',25,83);let labelTex=new THREE.CanvasTexture(labelCanvas);let label=new THREE.Mesh(new THREE.PlaneGeometry(.5,.25),new THREE.MeshBasicMaterial({map:labelTex,transparent:true}));label.position.set(-.04,1.35,-.61);player.add(label);
+// access seal collectible
+const seal=new THREE.Group();seal.position.set(1.3,.65,-13);scene.add(seal);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.32,.055,10,32),amber);seal.add(ring);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.2),glass);seal.add(core);
+const sealLight=new THREE.PointLight(0xffa65e,2,5);seal.add(sealLight);
+const marker=new THREE.Group();marker.position.set(1.3,1.5,-13);scene.add(marker);const diamond=new THREE.Mesh(new THREE.OctahedronGeometry(.22),amber);marker.add(diamond);const stem=box(marker,0,-.42,0,.035,.55,.035,amber,false);
 
-const alloyColor   = cfgTex(texLoader.load('./textures/Metal010_2K-PNG_Color.png'), 2, 2, true);
-const alloyNormal  = cfgTex(texLoader.load('./textures/Metal010_2K-PNG_NormalGL.png'), 2, 2, false);
-const alloyRough   = cfgTex(texLoader.load('./textures/Metal010_2K-PNG_Roughness.png'), 2, 2, false);
-const alloyMetal   = cfgTex(texLoader.load('./textures/Metal010_2K-PNG_Metalness.png'), 2, 2, false);
-const alloyDisp    = cfgTex(texLoader.load('./textures/Metal010_2K-PNG_Displacement.png'), 2, 2, false);
+const markerLight=new THREE.PointLight(0xffa65e,1.4,5);marker.add(markerLight);
+// Stalker: a distorted maintenance worker in a torn pressure suit
+const enemy=new THREE.Group();enemy.position.set(1.0,0,-23);scene.add(enemy);
+const flesh=mat(0x343b35,.85,.1),bone=mat(0x8c8975,.75,.1),blood=mat(0x481d19,.55,.1);
+function ebox(x,y,z,sx,sy,sz,m){return box(enemy,x,y,z,sx,sy,sz,m)}
+ebox(0,1.25,0,.62,1.0,.38,flesh);ebox(0,1.95,.02,.48,.48,.45,black);
+ebox(0,2.0,.28,.34,.12,.08,blood);ebox(-.38,1.35,0,.22,.85,.25,flesh);ebox(.38,1.35,0,.22,.85,.25,flesh);
+ebox(-.4,.55,-.08,.2,.9,.22,bone);ebox(.4,.55,.05,.2,.9,.22,flesh);
+ebox(-.55,.9,-.08,.17,.7,.18,blood);ebox(.56,.85,.05,.16,.7,.18,bone);
+const claw1=cyl(enemy,-.5,.25,-.1,.07,.02,.5,bone,'x');claw1.rotation.z=.4;
+for(let i=0;i<5;i++){let spike=cyl(enemy,(i-2)*.12,2.2,-.08,.035,.01,.55,bone);spike.rotation.z=(i-2)*.22;}
+const eye1=new THREE.PointLight(0xff321d,1.3,4);eye1.position.set(0,2,.4);enemy.add(eye1);
+enemy.visible=false;let enemyAwake=false,enemyDead=false,enemyHP=5,healthValue=100,ammo=12,reserve=36,reloading=false,gameOver=false;
+const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.58,-.48,-.9);
+const gunmat=mat(0x28332f,.38,.8),gunlight=mat(0xe4a45e,.25,.3);
+box(weapon,0,0,0,.22,.22,.72,gunmat);box(weapon,0,.12,-.2,.16,.08,.35,trim);cyl(weapon,0,0,-.43,.07,.07,.35,gunmat,'z');
+box(weapon,-.02,-.16,.1,.15,.25,.22,black);box(weapon,.1,.02,-.12,.025,.04,.16,gunlight,false);
+const muzzle=new THREE.PointLight(0xffb36b,0,5);muzzle.position.set(0,0,-.65);weapon.add(muzzle);
+const flash=new THREE.Mesh(new THREE.ConeGeometry(.12,.48,8),new THREE.MeshBasicMaterial({color:0xffc078,transparent:true,opacity:.9}));flash.rotation.x=-Math.PI/2;flash.position.set(0,0,-.72);weapon.add(flash);flash.visible=false;
+function updateAmmo(){document.getElementById('ammo').textContent=`CHARGE CELLS  ${ammo} / ${reserve}`}
+function damagePlayer(n){if(gameOver)return;healthValue=Math.max(0,healthValue-n);document.getElementById('health').textContent=healthValue;const d=document.getElementById('damage');d.style.opacity='.32';setTimeout(()=>d.style.opacity='0',180);if(healthValue<=0){gameOver=true;document.exitPointerLock?.();document.getElementById('dead').style.display='flex'}}
+function reload(){if(reloading||ammo===12||reserve<=0||gameOver)return;reloading=true;notify('RECHARGING WEAPON');setTimeout(()=>{let n=Math.min(12-ammo,reserve);ammo+=n;reserve-=n;updateAmmo();reloading=false},1150)}
+function fire(){if(!started||gameOver||reloading)return;if(ammo<=0){notify('NO CHARGE  /  PRESS R');return}ammo--;updateAmmo();flash.visible=true;muzzle.intensity=4;weapon.position.z=-.82;setTimeout(()=>{flash.visible=false;muzzle.intensity=0;weapon.position.z=-.9},75);
+ if(enemyAwake&&!enemyDead&&player.position.distanceTo(enemy.position)<15){
+  const front=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));const to=enemy.position.clone().sub(player.position).setY(0).normalize();
+  if(front.dot(to)>.82){enemyHP--;const h=document.getElementById('hitmark');h.style.opacity=1;setTimeout(()=>h.style.opacity=0,180);if(enemyHP<=0){enemyDead=true;enemy.visible=false;document.getElementById('threat').style.opacity=0;notify('HOSTILE NEUTRALIZED')} }
+ }
+}
+document.getElementById('retry').onclick=()=>location.reload();
+document.getElementById('fire').onclick=fire;
+document.addEventListener('keydown',e=>{if(e.code==='KeyR')reload()});
+document.addEventListener('mousedown',e=>{if(e.button===0&&started&&document.pointerLockElement===renderer.domElement)fire()});
+updateAmmo();
 
-const mat = (c, r = 0.7, m = 0) => new THREE.MeshPhysicalMaterial({
-  color: c, roughness: r, metalness: m,
-  clearcoat: m > 0.5 ? 0.22 : 0.08, clearcoatRoughness: 0.42,
-  envMapIntensity: m > 0.5 ? 1.15 : 0.55
-});
+// door control panel
 
-const steel    = mat(0x2d3b38, 0.45, 0.8);
-const floorMat = mat(0x26322f, 0.35, 0.72);
-const dark     = mat(0x111b1a, 0.65, 0.65);
-const trim     = mat(0x59645b, 0.4, 0.7);
-const amber    = new THREE.MeshStandardMaterial({ color: 0xffb363, emissive: 0xff7024, emissiveIntensity: 1.9, roughness: 0.3 });
-const glass    = mat(0x7bb5ae, 0.2, 0.3);
-
-for (const target of [steel, floorMat]) {
-  target.map = plateDiffuse;
-  target.normalMap = plateNormal;
-  target.roughnessMap = plateRough;
-  target.metalnessMap = plateMetal;
-  target.displacementMap = plateDisp;
-  target.displacementScale = 0.018;
-  target.normalScale.set(0.75, 0.75);
-  target.needsUpdate = true;
+box(scene,3.7,1.5,-30.8,.22,1.2,.3,dark);box(scene,3.56,1.55,-30.6,.05,.6,.16,amber,false);
+// Suspended industrial machinery, warning lamps and a damaged maintenance bay
+for(let z=-5;z>-29;z-=7){
+  box(scene,-4.55,3.1,z,.35,.3,2.4,black);box(scene,-4.55,2.35,z,.55,.12,2.8,trim);
+  for(let j=0;j<4;j++)box(scene,-4.24,1.15+j*.42,z-0.7,.08,.08,1.1,j===3?amber:dark,false);
+}
+for(let i=0;i<18;i++){
+  const spark=new THREE.PointLight(i%3===0?0xff874e:0x79aaa0,.18,2.2);
+  spark.position.set((Math.random()-.5)*8,Math.random()*4,-Math.random()*31);scene.add(spark);
 }
 
-for (const target of [dark, trim]) {
-  target.map = alloyColor;
-  target.normalMap = alloyNormal;
-  target.roughnessMap = alloyRough;
-  target.metalnessMap = alloyMetal;
-  target.displacementMap = alloyDisp;
-  target.displacementScale = 0.009;
-  target.normalScale.set(0.55, 0.55);
-  target.needsUpdate = true;
+let hasSeal=false,doorOpen=false,started=false;
+const keys={};let yaw=0,vel=new THREE.Vector3(),move=new THREE.Vector3();let run=false;
+const prompt=document.getElementById('prompt'),distance=document.getElementById('distance'),objective=document.getElementById('objective'),toast=document.getElementById('toast');
+function notify(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.style.opacity=0,2400)}
+function dist(a,b){return a.position.distanceTo(b.position)}
+function interact(){if(!started)return;let d=player.position.distanceTo(seal.position);let dp=player.position.distanceTo(new THREE.Vector3(3.7,1.5,-30.8));
+ if(!hasSeal&&d<2.1){hasSeal=true;scene.remove(seal);scene.remove(marker);objective.textContent='Restore power at the bulkhead';notify('ACCESS SEAL RECOVERED  /  DATA UPDATED');return}
+ if(hasSeal&&!doorOpen&&dp<2.5){doorOpen=true;objective.textContent='Proceed to the next sector';notify('BULKHEAD UNLOCKED  /  SECTOR 02');box(scene,0,2.1,-31.35,3.5,3.6,.12,mat(0x172320,.6,.7));return}
+ notify(hasSeal?'MOVE TO THE BULKHEAD CONTROL':'ACCESS SEAL REQUIRED');
 }
-
-function box(parent, x, y, z, sx, sy, sz, m, cast = true, segX = 1, segY = 1, segZ = 1) {
-  const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz, segX, segY, segZ), m);
-  o.position.set(x, y, z);
-  o.castShadow = cast; o.receiveShadow = true;
-  parent.add(o); return o;
+function nearPrompt(){let d=player.position.distanceTo(seal.position),dp=player.position.distanceTo(new THREE.Vector3(3.7,1.5,-30.8));let show=(!hasSeal&&d<2.6)||(hasSeal&&!doorOpen&&dp<3);prompt.style.opacity=show?1:0;prompt.textContent=(!hasSeal?'[ E ]  RECOVER ACCESS SEAL':'[ E ]  UNLOCK BULKHEAD');}
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='ShiftLeft'||e.code==='ShiftRight')run=true});
+document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')run=false});
+document.addEventListener('click',()=>{if(started&&document.pointerLockElement!==renderer.domElement&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement)yaw-=e.movementX*.0025});
+document.addEventListener('pointerlockchange',()=>{});
+document.getElementById('begin').onclick=()=>{started=true;document.getElementById('start').style.display='none';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();notify('SIGNAL LOST  /  PROCEED WITH CAUTION')};
+window.__hwBooted = true;
+document.getElementById('use').onclick=interact;document.getElementById('run').ontouchstart=()=>run=true;document.getElementById('run').ontouchend=()=>run=false;
+// mobile joystick
+let joy={x:0,y:0},stick=document.getElementById('stick'),nub=document.getElementById('nub');
+stick.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+stick.addEventListener('touchmove',e=>{e.preventDefault();let r=stick.getBoundingClientRect(),t=e.touches[0],dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39;if(len>max){dx*=max/len;dy*=max/len}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`},{passive:false});
+stick.addEventListener('touchend',()=>{joy.x=joy.y=0;nub.style.transform='translate(0,0)'});
+let clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ // camera-relative movement
+ let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y,strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;
+ let len=Math.hypot(forward,strafe);if(len>1){forward/=len;strafe/=len}
+ let speed=(run?5.2:2.8);let dx=Math.sin(yaw)*forward+Math.cos(yaw)*strafe,dz=-Math.cos(yaw)*forward+Math.sin(yaw)*strafe;
+ player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-3.8,3.8);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,4);
+ if(len>.05){player.rotation.y=Math.atan2(dx,-dz);player.position.y=Math.abs(Math.sin(t*(run?13:8)))*.035}
+ // follow camera
+ let target=new THREE.Vector3(player.position.x,player.position.y+1.7,player.position.z);
+ let camOffset=new THREE.Vector3(Math.sin(yaw)*3.7,2.25,Math.cos(yaw)*3.7);
+ let desired=target.clone().add(camOffset);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y-.05,target.z-3.5);
+ // hostile encounter: the silhouette wakes when the player approaches the mid-corridor
+ if(!enemyAwake&&player.position.z<-12){enemyAwake=true;enemy.visible=true;document.getElementById('threat').style.opacity=1;notify('MOTION DETECTED  /  UNKNOWN LIFE SIGN');}
+ if(enemyAwake&&!enemyDead&&!gameOver){
+   const toPlayer=player.position.clone().sub(enemy.position);toPlayer.y=0;const ed=toPlayer.length();
+   if(ed>1.45){toPlayer.normalize();enemy.position.addScaledVector(toPlayer,dt*(ed<10?1.35:.65));enemy.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
+   if(ed<1.65){damagePlayer(13);enemy.position.addScaledVector(toPlayer,-.45);}
+ }
+ weapon.visible=started&&!gameOver;
+ weapon.position.y=-.48+Math.sin(t*7)*.008*(len>.05?1:0);
+ // subtle machinery lighting
+ warm.intensity=2.1+Math.sin(t*2.1)*.25;blue.intensity=1.25+Math.sin(t*1.4)*.18;
+ seal.rotation.y+=dt*1.2;seal.rotation.x=Math.sin(t)*.12;marker.position.y=1.5+Math.sin(t*2)*.12;marker.rotation.y-=dt*.8;
+ if(!hasSeal){let d=player.position.distanceTo(seal.position);distance.textContent=Math.max(0,Math.round(d))+' M'}else distance.textContent='—';
+ nearPrompt();composer.render();
 }
-function cyl(parent, x, y, z, r1, r2, h, m, axis = 'y') {
-  const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 12), m);
-  o.position.set(x, y, z);
-  if (axis === 'x') o.rotation.z = Math.PI / 2;
-  if (axis === 'z') o.rotation.x = Math.PI / 2;
-  o.castShadow = true; parent.add(o); return o;
-}
-
-// Коридор
-box(scene, 0, -0.35, -14, 10, 0.7, 38, floorMat, false, 16, 1, 32);
-box(scene, 0, 5, -14, 10, 0.5, 38, dark, false, 8, 1, 24);
-box(scene, -5, 2.3, -14, 0.5, 5, 38, steel, true, 1, 12, 32);
-box(scene, 5, 2.3, -14, 0.5, 5, 38, steel, true, 1, 12, 32);
-
-for (let z = 4; z > -33; z -= 4) {
-  box(scene, 0, 4.7, z, 9.7, 0.22, 0.28, trim);
-  box(scene, -4.65, 2.4, z, 0.22, 4.7, 0.28, trim);
-  box(scene, 4.65, 2.4, z, 0.22, 4.7, 0.28, trim);
-  for (const x of [-3.8, 3.8]) box(scene, x, 0.045, z - 1, 1.6, 0.06, 3.2, dark);
-  for (const side of [-1, 1]) box(scene, side * 4.15, 0.22, z, 0.42, 0.035, 1.15, amber, false);
-}
-for (let i = 0; i < 7; i++) cyl(scene, -3.3 + i * 1.1, 4.35, -13, 0.09 + (i % 2) * 0.04, 0.09 + (i % 2) * 0.04, 35, dark, 'z');
-
-// Шлюз
-box(scene, 0, 2.1, -32, 4.4, 4.3, 0.5, dark);
-box(scene, 0, 2.1, -31.72, 3.5, 3.6, 0.15, steel);
-box(scene, 3.7, 1.5, -30.8, 0.22, 1.2, 0.3, dark);
-box(scene, 3.56, 1.55, -30.6, 0.05, 0.6, 0.16, amber, false);
-
-// --- ЗАГРУЗКА .GLB МОДЕЛИ СКАФАНДРА (Player_Lvl_3_ARM) ---
-const player = new THREE.Group();
-scene.add(player);
-player.position.set(-1.25, 0, 2.5);
-
-let heroMixer = null;
-
-const gltfLoader = new GLTFLoader(manager);
-gltfLoader.load(
-  './models/suit_p03.glb',
-  (gltf) => {
-    const model = gltf.scene;
-
-    model.traverse((child) => {
-      if (child.isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-        if (child.material) {
-          const mats = Array.isArray(child.material) ? child.material : [child.material];
-          mats.forEach((m) => {
-            m.envMapIntensity = 1.25;
-            if (m.name && m.name.toLowerCase().includes('glow')) {
-              m.emissive = new THREE.Color(0x6fe3ff);
-              m.emissiveIntensity = 1.6;
-            }
-            m.needsUpdate = true;
-          });
-        }
-      }
-    });
-
-    // Автоподгонка роста под 2.15 м и посадка ногами на пол (y = 0)
-    const b1 = new THREE.Box3().setFromObject(model);
-    const size = b1.getSize(new THREE.Vector3());
-    const scale = 2.15 / (size.y || 1);
-    model.scale.setScalar(scale);
-
-    const b2 = new THREE.Box3().setFromObject(model);
-    const center = b2.getCenter(new THREE.Vector3());
-    model.position.x -= center.x;
-    model.position.z -= center.z;
-    model.position.y -= b2.min.y;
-
-    // Если модель смотрит лицом к камере вместо спины — раскомментируй строку ниже:
-    // model.rotation.y = Math.PI;
-
-    player.add(model);
-
-    if (gltf.animations && gltf.animations.length > 0) {
-      heroMixer = new THREE.AnimationMixer(model);
-      heroMixer.clipAction(gltf.animations[0]).play();
-    }
-
-    notify('КОСТЮМ P-03 (.GLB) ЗАГРУЖЕН');
-  },
-  undefined,
-  (err) => {
-    console.warn('Не удалось загрузить ./models/suit_p03.glb:', err);
-    notify('ОШИБКА: НЕТ ФАЙЛА ./models/suit_p03.glb');
-  }
-);
-
-// Печать доступа
-const seal = new THREE.Group();
-seal.position.set(1.3, 0.9, -13);
-scene.add(seal);
-seal.add(new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.055, 10, 32), amber));
-seal.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.2), glass));
-seal.add(new THREE.PointLight(0xffa65e, 2.2, 6));
-
-const marker = new THREE.Group();
-marker.position.set(1.3, 1.75, -13);
-scene.add(marker);
-marker.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.22), amber));
-
-// Враг
-const enemy = new THREE.Group();
-enemy.position.set(1.0, 0, -23);
-scene.add(enemy);
-const flesh = mat(0x343b35, 0.85, 0.1), blood = mat(0x481d19, 0.55, 0.1);
-box(enemy, 0, 1.25, 0, 0.62, 1.0, 0.38, flesh);
-box(enemy, 0, 1.95, 0.02, 0.48, 0.48, 0.45, dark);
-box(enemy, 0, 2.0, 0.28, 0.34, 0.12, 0.08, blood);
-const eyeLight = new THREE.PointLight(0xff321d, 1.5, 4);
-eyeLight.position.set(0, 2, 0.4);
-enemy.add(eyeLight);
-enemy.visible = false;
-
-// Оружие
-const weapon = new THREE.Group();
-camera.add(weapon);
-weapon.position.set(0.58, -0.48, -0.9);
-box(weapon, 0, 0, 0, 0.22, 0.22, 0.72, dark);
-box(weapon, 0, 0.12, -0.2, 0.16, 0.08, 0.35, trim);
-const flash = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.48, 8), new THREE.MeshBasicMaterial({ color: 0xffc078, transparent: true, opacity: 0.9 }));
-flash.rotation.x = -Math.PI / 2; flash.position.set(0, 0, -0.72);
-weapon.add(flash); flash.visible = false;
-scene.add(camera);
-
-let started = window.__hwStarted, hasSeal = false, doorOpen = false;
-let enemyAwake = false, enemyDead = false, enemyHP = 5, healthValue = 100;
-let ammo = 12, reserve = 36, reloading = false, gameOver = false, yaw = 0, run = false;
-const keys = {}, joy = { x: 0, y: 0 };
-
-const elObj = document.getElementById('objective');
-const elDist = document.getElementById('distance');
-const elPrompt = document.getElementById('prompt');
-const elToast = document.getElementById('toast');
-const elAmmo = document.getElementById('ammo');
-const elHealth = document.getElementById('health');
-
-function notify(t) {
-  elToast.textContent = t; elToast.style.opacity = 1;
-  clearTimeout(notify.t); notify.t = setTimeout(() => elToast.style.opacity = 0, 2200);
-}
-function updateAmmo() { elAmmo.textContent = `${ammo} / ${reserve}`; }
-
-function damagePlayer(n) {
-  if (gameOver) return;
-  healthValue = Math.max(0, healthValue - n);
-  elHealth.textContent = healthValue;
-  const d = document.getElementById('damage');
-  d.style.opacity = '.35'; setTimeout(() => d.style.opacity = '0', 180);
-  if (healthValue <= 0) {
-    gameOver = true;
-    document.exitPointerLock?.();
-    document.getElementById('dead').style.display = 'flex';
-  }
-}
-
-function reload() {
-  if (reloading || ammo === 12 || reserve <= 0 || gameOver) return;
-  reloading = true; notify('ПЕРЕЗАРЯДКА...');
-  setTimeout(() => {
-    const n = Math.min(12 - ammo, reserve);
-    ammo += n; reserve -= n; updateAmmo(); reloading = false;
-  }, 1000);
-}
-
-function fire() {
-  if (!started || gameOver || reloading) return;
-  if (ammo <= 0) { notify('НЕТ ЗАРЯДА / НАЖМИТЕ R'); return; }
-  ammo--; updateAmmo();
-  flash.visible = true; weapon.position.z = -0.82;
-  setTimeout(() => { flash.visible = false; weapon.position.z = -0.9; }, 75);
-  if (enemyAwake && !enemyDead && player.position.distanceTo(enemy.position) < 15) {
-    const front = new THREE.Vector3(Math.sin(yaw), 0, -Math.cos(yaw));
-    const to = enemy.position.clone().sub(player.position).setY(0).normalize();
-    if (front.dot(to) > 0.78) {
-      enemyHP--;
-      const h = document.getElementById('hitmark');
-      h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 160);
-      if (enemyHP <= 0) {
-        enemyDead = true; enemy.visible = false;
-        document.getElementById('threat').style.opacity = 0;
-        notify('ЦЕЛЬ НЕЙТРАЛИЗОВАНА');
-      }
-    }
-  }
-}
-
-function interact() {
-  if (!started || gameOver) return;
-  const d = player.position.distanceTo(seal.position);
-  const dp = player.position.distanceTo(new THREE.Vector3(3.7, 1.5, -30.8));
-  if (!hasSeal && d < 2.6) {
-    hasSeal = true; scene.remove(seal); scene.remove(marker);
-    elObj.textContent = 'ВОССТАНОВИТЬ ПИТАНИЕ ШЛЮЗА';
-    notify('ПЕЧАТЬ ДОСТУПА ПОЛУЧЕНА');
-    return;
-  }
-  if (hasSeal && !doorOpen && dp < 3.0) {
-    doorOpen = true;
-    elObj.textContent = 'ПЕРЕЙТИ В СЕКТОР 02';
-    notify('ШЛЮЗ РАЗБЛОКИРОВАН');
-    return;
-  }
-  notify(hasSeal ? 'ИДИТЕ К ПАНЕЛИ У ШЛЮЗА' : 'НУЖНА ПЕЧАТЬ ДОСТУПА');
-}
-
-window.__hwStart = () => {
-  started = true;
-  try {
-    if (matchMedia('(pointer:fine)').matches) renderer.domElement.requestPointerLock?.();
-  } catch (_) {}
-  notify('СИГНАЛ ПОТЕРЯН / СОБЛЮДАЙТЕ ОСТОРОЖНОСТЬ');
-};
-
-document.addEventListener('keydown', e => {
-  keys[e.code] = true;
-  if (e.code === 'KeyE') interact();
-  if (e.code === 'KeyR') reload();
-  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') run = true;
-});
-document.addEventListener('keyup', e => {
-  keys[e.code] = false;
-  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') run = false;
-});
-document.addEventListener('mousemove', e => {
-  if (document.pointerLockElement === renderer.domElement) yaw -= e.movementX * 0.0025;
-});
-document.addEventListener('mousedown', e => {
-  if (e.button === 0 && started && document.pointerLockElement === renderer.domElement) fire();
-});
-
-document.getElementById('use').addEventListener('click', interact);
-document.getElementById('fire').addEventListener('click', fire);
-document.getElementById('run').addEventListener('touchstart', e => { e.preventDefault(); run = true; }, { passive: false });
-document.getElementById('run').addEventListener('touchend', () => { run = false; });
-
-const stick = document.getElementById('stick'), nub = document.getElementById('nub');
-stick.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-stick.addEventListener('touchmove', e => {
-  e.preventDefault();
-  const r = stick.getBoundingClientRect(), t = e.touches[0];
-  let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
-  const len = Math.hypot(dx, dy), max = 38;
-  if (len > max) { dx *= max / len; dy *= max / len; }
-  joy.x = dx / max; joy.y = dy / max;
-  nub.style.transform = `translate(${dx}px,${dy}px)`;
-}, { passive: false });
-stick.addEventListener('touchend', () => { joy.x = joy.y = 0; nub.style.transform = 'translate(0,0)'; });
-
-const clock = new THREE.Clock();
-function animate() {
-  requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  if (heroMixer) heroMixer.update(dt);
-
-  let fwd = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - joy.y;
-  let str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
-  const len = Math.hypot(fwd, str);
-  if (len > 1) { fwd /= len; str /= len; }
-
-  const spd = run ? 5.2 : 2.8;
-  const dx = Math.sin(yaw) * fwd + Math.cos(yaw) * str;
-  const dz = -Math.cos(yaw) * fwd + Math.sin(yaw) * str;
-  player.position.x = THREE.MathUtils.clamp(player.position.x + dx * spd * dt, -3.7, 3.7);
-  player.position.z = THREE.MathUtils.clamp(player.position.z + dz * spd * dt, -30, 4);
-  if (len > 0.05) {
-    player.rotation.y = Math.atan2(dx, -dz);
-    player.position.y = Math.abs(Math.sin(t * (run ? 12 : 7))) * 0.03;
-  }
-
-  const target = new THREE.Vector3(player.position.x, player.position.y + 1.65, player.position.z);
-  const desired = target.clone().add(new THREE.Vector3(Math.sin(yaw) * 3.6, 2.2, Math.cos(yaw) * 3.6));
-  camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
-  camera.lookAt(target.x, target.y - 0.05, target.z - 3.5);
-
-  if (!enemyAwake && player.position.z < -12) {
-    enemyAwake = true; enemy.visible = true;
-    document.getElementById('threat').style.opacity = 1;
-    notify('ОБНАРУЖЕНО ДВИЖЕНИЕ');
-  }
-  if (enemyAwake && !enemyDead && !gameOver) {
-    const toP = player.position.clone().sub(enemy.position); toP.y = 0;
-    const ed = toP.length();
-    if (ed > 1.5) {
-      toP.normalize();
-      enemy.position.addScaledVector(toP, dt * (ed < 10 ? 1.4 : 0.7));
-      enemy.rotation.y = Math.atan2(toP.x, toP.z);
-    } else {
-      damagePlayer(12);
-      enemy.position.addScaledVector(toP, -0.5);
-    }
-  }
-
-  weapon.visible = started && !gameOver;
-  warm.intensity = 2.2 + Math.sin(t * 2.1) * 0.25;
-  blue.intensity = 1.4 + Math.sin(t * 1.4) * 0.2;
-  if (!hasSeal) {
-    seal.rotation.y += dt * 1.3;
-    marker.position.y = 1.75 + Math.sin(t * 2.2) * 0.12;
-    elDist.textContent = 'ДИСТАНЦИЯ: ' + Math.max(0, Math.round(player.position.distanceTo(seal.position))) + ' М';
-  } else {
-    elDist.textContent = 'ДИСТАНЦИЯ: —';
-  }
-
-  const dSeal = player.position.distanceTo(seal.position);
-  const dPanel = player.position.distanceTo(new THREE.Vector3(3.7, 1.5, -30.8));
-  const showP = (!hasSeal && dSeal < 2.8) || (hasSeal && !doorOpen && dPanel < 3.2);
-  elPrompt.style.opacity = showP ? 1 : 0;
-  elPrompt.textContent = !hasSeal ? '[ E ] ВЗЯТЬ ПЕЧАТЬ ДОСТУПА' : '[ E ] ОТКРЫТЬ ШЛЮЗ';
-
-  renderer.render(scene, camera);
-}
-
-animate();
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
+camera.position.set(0,3,7);camera.lookAt(0,1,-3);animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);ssao.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth,innerHeight)});
 </script>
-</body>
-</html>
+</body></html>
