@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>HOLLOW WAKE — D01 / INTAKE (FULL PBR + P-03)</title>
+<title>HOLLOW WAKE — D01 / INTAKE (GLB + PBR)</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a0b;color:#d9e3df;font-family:monospace}
@@ -68,7 +68,7 @@
     <h1>THE INTAKE</h1>
     <p>Корабль «ЭРЕБУС» не отвечает 19 часов. Система безопасности отрезала турбинный зал.<br><br><b>ЗАДАЧА:</b> найти печать доступа и восстановить питание шлюза.</p>
     <button class="primary" id="begin">НАЧАТЬ СМЕНУ</button>
-    <div id="load-status">Инициализация PBR-карт (4K EXR + Displacement)...</div>
+    <div id="load-status">Инициализация PBR-карт и модели ./models/suit_p03.glb...</div>
     <div id="boot-error"></div>
     <p style="margin:14px 0 0;font-size:10px;color:#7e8e88">ПК: WASD · мышь · Shift · E · ЛКМ · R · ESC<br>Android: левый джойстик · правые кнопки RUN / USE / FIRE</p>
   </div>
@@ -115,7 +115,7 @@ window.addEventListener('error', (e) => {
   showBootError('Ошибка: ' + (e.message || 'проверьте интернет и запуск через http://localhost или GitHub Pages.'));
 });
 window.addEventListener('unhandledrejection', (e) => {
-  showBootError('Ошибка загрузки: ' + (e.reason && e.reason.message ? e.reason.message : 'проверьте папку ./textures/.'));
+  showBootError('Ошибка загрузки: ' + (e.reason && e.reason.message ? e.reason.message : 'проверьте папки ./textures/ и ./models/.'));
 });
 document.getElementById('begin').addEventListener('click', () => {
   document.getElementById('start').style.display = 'none';
@@ -129,18 +129,19 @@ document.getElementById('retry').addEventListener('click', () => location.reload
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
 import { EXRLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/EXRLoader.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const loadStatus = document.getElementById('load-status');
 const manager = new THREE.LoadingManager();
 manager.onProgress = (url, loaded, total) => {
   const name = url.split('/').pop();
-  loadStatus.textContent = `Загрузка карт: ${loaded} / ${total} (${name})`;
+  loadStatus.textContent = `Загрузка: ${loaded} / ${total} (${name})`;
 };
 manager.onLoad = () => {
-  loadStatus.textContent = 'Все 10 PBR-карт загружены (включая EXR и Displacement).';
+  loadStatus.textContent = 'Все карты и 3D-модель костюма загружены.';
 };
 manager.onError = (url) => {
-  console.warn('Не удалось загрузить карту:', url);
+  console.warn('Не удалось загрузить:', url);
   loadStatus.textContent = `Ошибка загрузки: ${url.split('/').pop()}`;
 };
 
@@ -181,7 +182,7 @@ scene.add(key);
 const warm = new THREE.PointLight(0xffa65e, 2.5, 16); warm.position.set(3, 2.8, -7); scene.add(warm);
 const blue = new THREE.PointLight(0x72b5b4, 1.6, 20); blue.position.set(-3, 3, -17); scene.add(blue);
 
-// --- ПОЛНАЯ ЗАГРУЗКА ОБОИХ PBR-КОМПЛЕКТОВ (4K EXR + DISPLACEMENT + 2K METAL010) ---
+// --- ЗАГРУЗКА PBR-КОМПЛЕКТОВ ---
 const texLoader = new THREE.TextureLoader(manager);
 const exrLoader = new EXRLoader(manager);
 const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -194,14 +195,12 @@ function cfgTex(tx, rx = 2, ry = 2, isColor = false) {
   return tx;
 }
 
-// 1. Комплект 4K Metal Plate (EXR + JPG + PNG Displacement)
 const plateDiffuse = cfgTex(texLoader.load('./textures/metal_plate_diff_4k.jpg'), 2, 2, true);
 const plateNormal  = cfgTex(exrLoader.load('./textures/metal_plate_nor_gl_4k.exr'), 2, 2, false);
 const plateRough   = cfgTex(exrLoader.load('./textures/metal_plate_rough_4k.exr'), 2, 2, false);
 const plateMetal   = cfgTex(exrLoader.load('./textures/metal_plate_metal_4k.exr'), 2, 2, false);
 const plateDisp    = cfgTex(texLoader.load('./textures/metal_plate_disp_4k.png'), 2, 2, false);
 
-// 2. Комплект 2K Metal010 (PNG Color + NormalGL + Roughness + Metalness + Displacement)
 const alloyColor   = cfgTex(texLoader.load('./textures/Metal010_2K-PNG_Color.png'), 2, 2, true);
 const alloyNormal  = cfgTex(texLoader.load('./textures/Metal010_2K-PNG_NormalGL.png'), 2, 2, false);
 const alloyRough   = cfgTex(texLoader.load('./textures/Metal010_2K-PNG_Roughness.png'), 2, 2, false);
@@ -257,7 +256,7 @@ function cyl(parent, x, y, z, r1, r2, h, m, axis = 'y') {
   o.castShadow = true; parent.add(o); return o;
 }
 
-// Коридор (с сегментацией для displacementMap)
+// Коридор
 box(scene, 0, -0.35, -14, 10, 0.7, 38, floorMat, false, 16, 1, 32);
 box(scene, 0, 5, -14, 10, 0.5, 38, dark, false, 8, 1, 24);
 box(scene, -5, 2.3, -14, 0.5, 5, 38, steel, true, 1, 12, 32);
@@ -278,193 +277,67 @@ box(scene, 0, 2.1, -31.72, 3.5, 3.6, 0.15, steel);
 box(scene, 3.7, 1.5, -30.8, 0.22, 1.2, 0.3, dark);
 box(scene, 3.56, 1.55, -30.6, 0.05, 0.6, 0.16, amber, false);
 
-// --- ПРОЦЕДУРНЫЕ ДЕКАЛИ (P-03 / 03 / C4) ---
-function makeDecalTex(bg, fg, drawFn) {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 256, 256);
-
-  for (let i = 0; i < 600; i++) {
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.05)';
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, Math.random() * 6 + 1, Math.random() * 3 + 1);
-  }
-  drawFn(ctx, fg);
-
-  const tx = new THREE.CanvasTexture(c);
-  tx.colorSpace = THREE.SRGBColorSpace;
-  tx.anisotropy = 4;
-  return tx;
-}
-
-const p03Tex = makeDecalTex('#7f8573', '#1d221c', (ctx, fg) => {
-  ctx.strokeStyle = '#2c332b'; ctx.lineWidth = 10; ctx.strokeRect(10, 10, 236, 236);
-  ctx.fillStyle = '#d7ad78'; ctx.fillRect(28, 36, 200, 12);
-  ctx.fillStyle = fg; ctx.font = 'bold 88px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('P-03', 128, 138);
-  ctx.font = 'bold 18px monospace'; ctx.fillText('EVA // INTAKE UNIT', 128, 208);
-});
-
-const helm03Tex = makeDecalTex('#b8bdb0', '#181e19', (ctx, fg) => {
-  ctx.strokeStyle = fg; ctx.lineWidth = 14;
-  ctx.beginPath(); ctx.arc(128, 128, 92, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = fg; ctx.font = 'bold 92px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('03', 128, 134);
-});
-
-const c4Tex = makeDecalTex('#262d28', '#d7ad78', (ctx, fg) => {
-  ctx.strokeStyle = '#59645b'; ctx.lineWidth = 8; ctx.strokeRect(12, 12, 232, 232);
-  ctx.fillStyle = fg; ctx.font = 'bold 82px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('C4', 128, 108);
-  ctx.fillStyle = '#aab8b1';
-  for (let i = 0; i < 6; i++) ctx.fillRect(42 + i * 28, 175, 16, 36);
-});
-
-function makeCorrugatedBump() {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
-  const ctx = c.getContext('2d');
-  for (let y = 0; y < 64; y++) {
-    const v = Math.floor(128 + Math.sin(y * 0.65) * 100);
-    ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(0, y, 64, 1);
-  }
-  const tx = new THREE.CanvasTexture(c);
-  tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
-  tx.repeat.set(1, 8);
-  return tx;
-}
-
-// --- СБОРКА ОБЪЁМНОГО СКАФАНДРА P-03 ---
-function buildHeroSuit() {
-  const g = new THREE.Group();
-
-  const armorOlive = trim.clone();
-  armorOlive.color.setHex(0x8c917d);
-  armorOlive.roughness = 0.58;
-  armorOlive.metalness = 0.35;
-
-  const armorDark = dark.clone();
-  armorDark.color.setHex(0x252d2a);
-  armorDark.roughness = 0.5;
-  armorDark.metalness = 0.72;
-
-  const underSuit = new THREE.MeshStandardMaterial({
-    color: 0x1b211f, roughness: 0.9, metalness: 0.1,
-    bumpMap: makeCorrugatedBump(), bumpScale: 0.015
-  });
-
-  const hoseMat = new THREE.MeshStandardMaterial({
-    color: 0x181c1a, roughness: 0.65, metalness: 0.3,
-    bumpMap: makeCorrugatedBump(), bumpScale: 0.02
-  });
-
-  const visorMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0b1718, roughness: 0.08, metalness: 0.4,
-    clearcoat: 1.0, clearcoatRoughness: 0.05
-  });
-
-  const p03Mat = new THREE.MeshStandardMaterial({ map: p03Tex, roughness: 0.55, metalness: 0.25 });
-  const h03Mat = new THREE.MeshStandardMaterial({ map: helm03Tex, roughness: 0.45, metalness: 0.2 });
-  const c4Mat  = new THREE.MeshStandardMaterial({ map: c4Tex, roughness: 0.5, metalness: 0.6 });
-
-  const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, parent = g) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z);
-    o.rotation.set(rx, ry, rz);
-    o.castShadow = true; o.receiveShadow = true;
-    parent.add(o);
-    return o;
-  };
-
-  // 1. Торс
-  add(new THREE.BoxGeometry(0.66, 0.92, 0.42), underSuit, 0, 1.32, 0);
-  add(new THREE.BoxGeometry(0.76, 0.52, 0.50), armorOlive, 0, 1.48, -0.02);
-  add(new THREE.BoxGeometry(0.70, 0.24, 0.46), armorDark, 0, 1.02, 0);
-  add(new THREE.TorusGeometry(0.28, 0.045, 10, 24), armorDark, 0, 1.76, 0, Math.PI / 2);
-
-  // 2. Ранец жизнеобеспечения (PLSS) + радиатор + C4
-  const pack = new THREE.Group();
-  pack.position.set(0, 1.42, 0.34);
-  g.add(pack);
-
-  add(new THREE.BoxGeometry(0.58, 0.72, 0.26), armorDark, 0, 0, 0, 0, 0, 0, pack);
-  add(new THREE.BoxGeometry(0.46, 0.58, 0.08), armorOlive, 0, 0.02, 0.14, 0, 0, 0, pack);
-  for (let i = 0; i < 8; i++) {
-    add(new THREE.BoxGeometry(0.26, 0.028, 0.05), armorDark, 0.08, -0.2 + i * 0.055, 0.19, 0, 0, 0, pack);
-  }
-  add(new THREE.BoxGeometry(0.20, 0.38, 0.18), armorDark, -0.24, -0.06, 0.10, 0, 0, 0, pack);
-  add(new THREE.PlaneGeometry(0.18, 0.28), c4Mat, -0.24, -0.06, 0.195, 0, 0, 0, pack);
-  add(new THREE.BoxGeometry(0.32, 0.03, 0.04), amber, 0, 0.37, 0.08, 0, 0, 0, pack);
-
-  // 3. Шланги
-  const hoseCurves = [
-    new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.20, 1.72, 0.36),
-      new THREE.Vector3(-0.34, 1.88, 0.28),
-      new THREE.Vector3(-0.26, 1.98, 0.04)
-    ]),
-    new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.20, 1.72, 0.36),
-      new THREE.Vector3(0.34, 1.88, 0.28),
-      new THREE.Vector3(0.26, 1.98, 0.04)
-    ]),
-    new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.28, 1.56, 0.38),
-      new THREE.Vector3(-0.46, 1.48, 0.22),
-      new THREE.Vector3(-0.42, 1.38, 0.02)
-    ])
-  ];
-  hoseCurves.forEach(curve => {
-    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.028, 8, false), hoseMat);
-    m.castShadow = true; g.add(m);
-  });
-
-  // 4. Шлем (03)
-  const head = new THREE.Group();
-  head.position.set(0, 2.02, 0);
-  g.add(head);
-
-  add(new THREE.SphereGeometry(0.27, 24, 18), armorOlive, 0, 0, 0, 0, 0, 0, head);
-  add(new THREE.SphereGeometry(0.22, 16, 12, -Math.PI * 0.4, Math.PI * 0.8, Math.PI * 0.2, Math.PI * 0.5), visorMat, 0, 0.02, -0.10, 0, Math.PI, 0, head);
-  add(new THREE.CylinderGeometry(0.09, 0.09, 0.58, 14), armorDark, 0, -0.02, 0.02, 0, 0, Math.PI / 2, head);
-  add(new THREE.PlaneGeometry(0.22, 0.22), h03Mat, 0, 0.02, 0.275, 0, 0, 0, head);
-
-  // 5. Плечи и наплечники (P-03)
-  [-1, 1].forEach(side => {
-    const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.48, 1.56, 0);
-    g.add(shoulder);
-
-    for (let i = 0; i < 3; i++) {
-      add(new THREE.TorusGeometry(0.14, 0.03, 8, 16), underSuit, side * 0.04, -0.08 * i, 0, Math.PI / 2, 0, 0, shoulder);
-    }
-
-    const pauldron = add(
-      new THREE.CylinderGeometry(0.22, 0.24, 0.34, 12, 1, true, -Math.PI * 0.45, Math.PI * 0.9),
-      armorOlive, side * 0.05, 0.02, 0, 0, side === 1 ? Math.PI * 0.5 : -Math.PI * 0.5, side * -0.18, shoulder
-    );
-    pauldron.material = armorOlive.clone();
-    pauldron.material.side = THREE.DoubleSide;
-
-    add(new THREE.PlaneGeometry(0.22, 0.20), p03Mat, side * 0.26, 0.02, 0, 0, side * Math.PI / 2, 0, shoulder);
-    add(new THREE.BoxGeometry(0.20, 0.44, 0.22), armorDark, side * 0.08, -0.46, 0.02, 0.08, 0, 0, shoulder);
-    add(new THREE.BoxGeometry(0.16, 0.16, 0.18), armorOlive, side * 0.08, -0.74, 0.04, 0, 0, 0, shoulder);
-  });
-
-  // 6. Ноги и ботинки
-  [-1, 1].forEach(side => {
-    add(new THREE.BoxGeometry(0.26, 0.48, 0.30), underSuit, side * 0.21, 0.72, 0);
-    add(new THREE.BoxGeometry(0.28, 0.24, 0.32), armorOlive, side * 0.21, 0.74, 0.02);
-    add(new THREE.BoxGeometry(0.24, 0.42, 0.26), armorDark, side * 0.21, 0.34, 0.02);
-    add(new THREE.BoxGeometry(0.26, 0.18, 0.42), armorDark, side * 0.21, 0.09, -0.04);
-  });
-
-  return g;
-}
-
-const player = buildHeroSuit();
+// --- ЗАГРУЗКА .GLB МОДЕЛИ СКАФАНДРА (Player_Lvl_3_ARM) ---
+const player = new THREE.Group();
 scene.add(player);
 player.position.set(-1.25, 0, 2.5);
+
+let heroMixer = null;
+
+const gltfLoader = new GLTFLoader(manager);
+gltfLoader.load(
+  './models/suit_p03.glb',
+  (gltf) => {
+    const model = gltf.scene;
+
+    model.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.material) {
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          mats.forEach((m) => {
+            m.envMapIntensity = 1.25;
+            if (m.name && m.name.toLowerCase().includes('glow')) {
+              m.emissive = new THREE.Color(0x6fe3ff);
+              m.emissiveIntensity = 1.6;
+            }
+            m.needsUpdate = true;
+          });
+        }
+      }
+    });
+
+    // Автоподгонка роста под 2.15 м и посадка ногами на пол (y = 0)
+    const b1 = new THREE.Box3().setFromObject(model);
+    const size = b1.getSize(new THREE.Vector3());
+    const scale = 2.15 / (size.y || 1);
+    model.scale.setScalar(scale);
+
+    const b2 = new THREE.Box3().setFromObject(model);
+    const center = b2.getCenter(new THREE.Vector3());
+    model.position.x -= center.x;
+    model.position.z -= center.z;
+    model.position.y -= b2.min.y;
+
+    // Если модель смотрит лицом к камере вместо спины — раскомментируй строку ниже:
+    // model.rotation.y = Math.PI;
+
+    player.add(model);
+
+    if (gltf.animations && gltf.animations.length > 0) {
+      heroMixer = new THREE.AnimationMixer(model);
+      heroMixer.clipAction(gltf.animations[0]).play();
+    }
+
+    notify('КОСТЮМ P-03 (.GLB) ЗАГРУЖЕН');
+  },
+  undefined,
+  (err) => {
+    console.warn('Не удалось загрузить ./models/suit_p03.glb:', err);
+    notify('ОШИБКА: НЕТ ФАЙЛА ./models/suit_p03.glb');
+  }
+);
 
 // Печать доступа
 const seal = new THREE.Group();
@@ -631,6 +504,7 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  if (heroMixer) heroMixer.update(dt);
 
   let fwd = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - joy.y;
   let str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
