@@ -32,6 +32,14 @@ button{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#08100
 #vignette{background:radial-gradient(ellipse at center,transparent 28%,#000b 100%);box-shadow:inset 0 0 170px #000d}
 #scan{opacity:.075}
 </style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 <body>
 <div id="dead" style="display:none;position:fixed;inset:0;z-index:6;background:#030708ed;align-items:center;justify-content:center;text-align:center"><div class="panel"><div class="kicker">SUIT FAILURE / SIGNAL LOST</div><h1>YOU ARE NOT ALONE</h1><p>Связь с оператором потеряна. Экипаж больше не отвечает.</p><button id="retry">RESTART EPISODE</button></div></div><div id="start"><div class="panel"><div class="kicker">HOLLOW WAKE&nbsp;&nbsp; / &nbsp;&nbsp;EPISODE 01</div><h1>THE INTAKE</h1><p>Корабль «ЭРЕБУС» не отвечает уже 19 часов. Система безопасности отрезала турбинный зал от жилого сектора.<br><br><b>ЗАДАЧА:</b> найти защитный ключ доступа и восстановить питание шлюза.</p><button id="begin">НАЧАТЬ СМЕНУ</button><div id="boot-error" style="display:none;margin-top:16px;padding:12px;border:1px solid #a85b4b;color:#f0b4a5;font-size:11px;line-height:1.6">Движок не загрузился. Откройте игру через локальный сервер и проверьте подключение к интернету.</div><p style="margin:18px 0 0;font-size:10px">WASD — движение · мышь — обзор · SHIFT — бег · E — действие · ЛКМ — огонь · R — перезарядка · ESC — курсор</p></div></div>
@@ -40,13 +48,16 @@ button{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#08100
 <div id="touch"><div id="stick"><div id="nub"></div></div><div id="actions"><button id="run">RUN</button><button id="use">USE</button><button id="fire">FIRE</button></div></div>
 <script>
 window.__hwBooted = false;
-window.addEventListener('error', function(){
+function showBootError(message){
   var box=document.getElementById('boot-error');
-  if(box){box.style.display='block';box.textContent='Ошибка загрузки игрового движка. Проверьте интернет и запуск через http://localhost, а не через file://.';}
+  if(box){box.style.display='block';box.textContent='Ошибка запуска: '+message;}
+}
+window.addEventListener('error', function(e){
+  if(e && (e.filename || e.message)) showBootError((e.message || 'Ошибка JavaScript')+(e.filename ? ' ['+e.filename.split('/').pop()+']' : ''));
 });
-window.addEventListener('unhandledrejection', function(){
-  var box=document.getElementById('boot-error');
-  if(box){box.style.display='block';box.textContent='Не удалось загрузить ресурсы игры. Проверьте интернет и запуск через локальный сервер.';}
+window.addEventListener('unhandledrejection', function(e){
+  var reason=e && e.reason;
+  showBootError(reason && reason.message ? reason.message : String(reason || 'Не удалось загрузить модуль или ресурс'));
 });
 document.addEventListener('DOMContentLoaded', function(){
   var b=document.getElementById('begin');
