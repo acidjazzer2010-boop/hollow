@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>HOLLOW WAKE — D01 / INTAKE</title>
+<title>HOLLOW WAKE — D01 / INTAKE — COMBAT V3</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap');
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a0b;color:#d9e3df;font-family:'IBM Plex Mono',monospace}canvas{display:block}
@@ -43,9 +43,9 @@ button{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#08100
 </head>
 <body>
 <div id="dead" style="display:none;position:fixed;inset:0;z-index:6;background:#030708ed;align-items:center;justify-content:center;text-align:center"><div class="panel"><div class="kicker">SUIT FAILURE / SIGNAL LOST</div><h1>YOU ARE NOT ALONE</h1><p>Связь с оператором потеряна. Экипаж больше не отвечает.</p><button id="retry">RESTART EPISODE</button></div></div><div id="start"><div class="panel"><div class="kicker">HOLLOW WAKE&nbsp;&nbsp; / &nbsp;&nbsp;EPISODE 01</div><h1>THE INTAKE</h1><p>Корабль «ЭРЕБУС» не отвечает уже 19 часов. Система безопасности отрезала турбинный зал от жилого сектора.<br><br><b>ЗАДАЧА:</b> найти защитный ключ доступа и восстановить питание шлюза.</p><button id="begin">НАЧАТЬ СМЕНУ</button><div id="boot-error" style="display:none;margin-top:16px;padding:12px;border:1px solid #a85b4b;color:#f0b4a5;font-size:11px;line-height:1.6">Движок не загрузился. Откройте игру через локальный сервер и проверьте подключение к интернету.</div><p style="margin:18px 0 0;font-size:10px">WASD — движение · мышь — обзор · SHIFT — бег · E — действие · ЛКМ — огонь · R — перезарядка · ESC — курсор</p></div></div>
-<div id="hud"><div id="mission"><div class="kicker">D01&nbsp;&nbsp; / &nbsp;&nbsp;INTAKE</div><div id="objective">Recover the access seal</div></div><div id="status">SUIT INTEGRITY&nbsp;&nbsp; <span id="health">100</span>%<br>O₂ RESERVE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 74 MIN<br><span id="ammo">CHARGE CELLS&nbsp;&nbsp; 12 / 36</span></div><div id="threat" style="position:absolute;right:5%;top:15%;font-size:10px;letter-spacing:.16em;color:#d58d72;opacity:0">HOSTILE CONTACT</div><div id="distance">9 M</div><div id="reticle"></div><div id="hitmark" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:24px monospace;color:#e8a56f;opacity:0">×</div><div id="damage" style="position:absolute;inset:0;background:#9c1d16;opacity:0;transition:opacity .25s"></div><div id="prompt">[ E ] &nbsp; INTERACT</div><div id="toast"></div><div id="bottom"><span>W A S D&nbsp;&nbsp; MOVE</span><span>SHIFT&nbsp;&nbsp; RUN</span><span>E&nbsp;&nbsp; INTERACT</span><span>CLICK&nbsp;&nbsp; FIRE</span><span>R&nbsp;&nbsp; RELOAD</span><span>ESC&nbsp;&nbsp; CURSOR</span></div></div>
+<div id="hud"><div id="mission"><div class="kicker">D01&nbsp;&nbsp; / &nbsp;&nbsp;INTAKE</div><div id="objective">Recover the access seal</div></div><div id="status">SUIT INTEGRITY&nbsp;&nbsp; <span id="health">100</span>%<br>O₂ RESERVE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 74 MIN<br><span id="ammo">CHARGE CELLS&nbsp;&nbsp; 12 / 36</span></div><div id="threat" style="position:absolute;right:5%;top:15%;font-size:10px;letter-spacing:.16em;color:#d58d72;opacity:0">HOSTILE CONTACT<div style="margin-top:7px;width:150px;height:4px;background:#3a201c;border:1px solid #a85b4b66"><div id="enemy-health-fill" style="height:100%;width:100%;background:#c96d53;transform-origin:left"></div></div><div id="enemy-health-label" style="margin-top:4px;font-size:9px;color:#c99a83">THREAT INTEGRITY 100%</div></div><div id="distance">9 M</div><div id="reticle"></div><div id="hitmark" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:24px monospace;color:#e8a56f;opacity:0">×</div><div id="damage" style="position:absolute;inset:0;background:#9c1d16;opacity:0;transition:opacity .25s"></div><div id="prompt">[ E ] &nbsp; INTERACT</div><div id="toast"></div><div id="bottom"><span>W A S D&nbsp;&nbsp; MOVE</span><span>SHIFT&nbsp;&nbsp; RUN</span><span>E&nbsp;&nbsp; INTERACT</span><span>CLICK&nbsp;&nbsp; FIRE</span><span>RMB&nbsp;&nbsp; AIM</span><span>R&nbsp;&nbsp; RELOAD</span><span>ESC&nbsp;&nbsp; CURSOR</span></div></div>
 <div id="vignette"></div><div id="scan"></div>
-<div id="touch"><div id="stick"><div id="nub"></div></div><div id="actions"><button id="run">RUN</button><button id="use">USE</button><button id="fire">FIRE</button></div></div>
+<div id="touch"><div id="stick"><div id="nub"></div></div><div id="actions"><button id="run">RUN</button><button id="use">USE</button><button id="aim">AIM</button><button id="fire">FIRE</button></div></div>
 <script>
 window.__hwBooted = false;
 window.addEventListener('error', function(){
@@ -216,6 +216,8 @@ const fallbackSuit=new THREE.Group();player.add(fallbackSuit);
 let suitMixer=null;
 let suitRig=null;
 let weaponRecoil=0;
+let aiming=false, lookPitch=0, reloadBlend=0, hitReact=0, hitSide=0, fireKick=0;
+let reloadClock=0;
 const suitLoader=new GLTFLoader();
 suitLoader.load(new URL('./models/suit_p03.glb',window.location.href).href,(gltf)=>{
   const suitModel=gltf.scene;
@@ -268,7 +270,7 @@ suitLoader.load(new URL('./models/suit_p03.glb',window.location.href).href,(gltf
     heldWeapon.scale.setScalar(.62);
     rightHand.add(heldWeapon);
   }
-  suitRig={bones,rest,heldWeapon,walkPhase:0};
+  suitRig={bones,rest,heldWeapon,walkPhase:0,model:suitModel};
   if(gltf.animations && gltf.animations.length){
     suitMixer=new THREE.AnimationMixer(suitModel);
     gltf.animations.forEach((clip)=>suitMixer.clipAction(clip).play());
@@ -306,38 +308,117 @@ const sealLight=new THREE.PointLight(0xffa65e,2,5);seal.add(sealLight);
 const marker=new THREE.Group();marker.position.set(1.3,1.5,-13);scene.add(marker);const diamond=new THREE.Mesh(new THREE.OctahedronGeometry(.22),amber);marker.add(diamond);const stem=box(marker,0,-.42,0,.035,.55,.035,amber,false);
 
 const markerLight=new THREE.PointLight(0xffa65e,1.4,5);marker.add(markerLight);
-// Stalker: a distorted maintenance worker in a torn pressure suit
+// Stalker: articulated procedural creature. Every major limb has its own pivot.
 const enemy=new THREE.Group();enemy.position.set(1.0,0,-23);scene.add(enemy);
 const flesh=mat(0x343b35,.85,.1),bone=mat(0x8c8975,.75,.1),blood=mat(0x481d19,.55,.1);
-function ebox(x,y,z,sx,sy,sz,m){return box(enemy,x,y,z,sx,sy,sz,m)}
-ebox(0,1.25,0,.62,1.0,.38,flesh);ebox(0,1.95,.02,.48,.48,.45,black);
-ebox(0,2.0,.28,.34,.12,.08,blood);ebox(-.38,1.35,0,.22,.85,.25,flesh);ebox(.38,1.35,0,.22,.85,.25,flesh);
-ebox(-.4,.55,-.08,.2,.9,.22,bone);ebox(.4,.55,.05,.2,.9,.22,flesh);
-ebox(-.55,.9,-.08,.17,.7,.18,blood);ebox(.56,.85,.05,.16,.7,.18,bone);
-const claw1=cyl(enemy,-.5,.25,-.1,.07,.02,.5,bone,'x');claw1.rotation.z=.4;
-for(let i=0;i<5;i++){let spike=cyl(enemy,(i-2)*.12,2.2,-.08,.035,.01,.55,bone);spike.rotation.z=(i-2)*.22;}
-const eye1=new THREE.PointLight(0xff321d,1.3,4);eye1.position.set(0,2,.4);enemy.add(eye1);
-enemy.visible=false;let enemyAwake=false,enemyDead=false,enemyHP=5,healthValue=100,ammo=12,reserve=36,reloading=false,gameOver=false;
+function ebox(parent,x,y,z,sx,sy,sz,m){return box(parent,x,y,z,sx,sy,sz,m)}
+const torso=new THREE.Group();torso.position.set(0,1.35,0);enemy.add(torso);
+ebox(torso,0,0,0,.62,1.0,.38,flesh);
+const head=new THREE.Group();head.position.set(0,.63,.02);torso.add(head);
+ebox(head,0,0,0,.48,.48,.45,black);ebox(head,0,.05,.26,.34,.12,.08,blood);
+for(let i=0;i<5;i++){let spike=cyl(head,(i-2)*.12,.25,-.08,.035,.01,.55,bone);spike.rotation.z=(i-2)*.22;}
+const leftArm=new THREE.Group();leftArm.position.set(-.38,.35,0);torso.add(leftArm);
+ebox(leftArm,0,-.35,0,.22,.85,.25,flesh);ebox(leftArm,-.08,-.78,-.08,.17,.7,.18,blood);
+const rightArm=new THREE.Group();rightArm.position.set(.38,.35,0);torso.add(rightArm);
+ebox(rightArm,0,-.35,0,.22,.85,.25,flesh);ebox(rightArm,.08,-.78,.05,.16,.7,.18,bone);
+const claw1=cyl(leftArm,-.08,-1.15,-.08,.07,.02,.5,bone,'x');claw1.rotation.z=.4;
+const leftLeg=new THREE.Group();leftLeg.position.set(-.2,-.48,-.02);torso.add(leftLeg);
+ebox(leftLeg,0,-.43,0,.2,.9,.22,bone);
+const rightLeg=new THREE.Group();rightLeg.position.set(.2,-.48,.02);torso.add(rightLeg);
+ebox(rightLeg,0,-.43,0,.2,.9,.22,flesh);
+const eye1=new THREE.PointLight(0xff321d,1.3,4);eye1.position.set(0,.05,.4);head.add(eye1);
+const enemyHitObjects=new Set();enemy.traverse(o=>{if(o.isMesh)enemyHitObjects.add(o)});
+enemy.visible=false;
+let enemyAwake=false,enemyDead=false,enemyHP=6,enemyHPMax=6,healthValue=100,ammo=12,reserve=36,reloading=false,gameOver=false;
+let enemyStun=0,enemyFlash=0,enemyDying=false,enemyDeathClock=0;
+const enemyKnockback=new THREE.Vector3();
+const aimRaycaster=new THREE.Raycaster();
+aimRaycaster.far=38;
+const enemyBaseScale=enemy.scale.clone();
+function updateEnemyHUD(){
+ const fill=document.getElementById('enemy-health-fill'),label=document.getElementById('enemy-health-label');
+ if(fill)fill.style.width=(Math.max(0,enemyHP)/enemyHPMax*100)+'%';
+ if(label)label.textContent='THREAT INTEGRITY '+Math.round(Math.max(0,enemyHP)/enemyHPMax*100)+'%';
+}
+function applyEnemyDamage(hit){
+ if(enemyDead||!hit)return;
+ const headshot=hit.point.y>1.72;
+ let struck=null;
+ for(let o=hit.object;o&&o!==enemy;o=o.parent){
+  if(o===leftArm||o===rightArm||o===leftLeg||o===rightLeg||o===torso||o===head){struck=o;break;}
+ }
+ const damage=headshot?2:1;
+ enemyHP=Math.max(0,enemyHP-damage);
+ enemyStun=headshot?.48:.28;
+ enemyFlash=.18;
+ if(struck===leftArm)leftArm.rotation.x=-.9;
+ else if(struck===rightArm)rightArm.rotation.x=-.9;
+ else if(struck===leftLeg)leftLeg.rotation.x=.75;
+ else if(struck===rightLeg)rightLeg.rotation.x=.75;
+ else if(struck===head)head.rotation.x=-.65;
+ else torso.rotation.x=-.28;
+ const away=enemy.position.clone().sub(player.position);away.y=0;
+ if(away.lengthSq()>.001)enemyKnockback.add(away.normalize().multiplyScalar(headshot?2.1:1.35));
+ updateEnemyHUD();
+ const mark=document.getElementById('hitmark');
+ mark.textContent=headshot?'✕':'×';mark.style.opacity='1';
+ clearTimeout(mark._timer);mark._timer=setTimeout(()=>mark.style.opacity='0',220);
+ // Brief red emissive pulse makes the hit readable even in the dark corridor.
+ enemy.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive){o.material.emissive.setHex(0x65130b);o.material.emissiveIntensity=1.35;}});
+ if(enemyHP<=0){
+  enemyDead=true;enemyDying=true;enemyDeathClock=0;
+  document.getElementById('threat').style.opacity=1;
+  notify('HOSTILE NEUTRALIZED');
+ } else {
+  notify(headshot?'CRITICAL HIT':'TARGET HIT');
+ }
+}
 const weapon=new THREE.Group();camera.add(weapon);weapon.position.set(.58,-.48,-.9);
 const gunmat=mat(0x28332f,.38,.8),gunlight=mat(0xe4a45e,.25,.3);
 box(weapon,0,0,0,.22,.22,.72,gunmat);box(weapon,0,.12,-.2,.16,.08,.35,trim);cyl(weapon,0,0,-.43,.07,.07,.35,gunmat,'z');
-box(weapon,-.02,-.16,.1,.15,.25,.22,black);box(weapon,.1,.02,-.12,.025,.04,.16,gunlight,false);
+const magazine=new THREE.Group();magazine.position.set(-.02,-.16,.1);weapon.add(magazine);box(magazine,0,0,0,.15,.25,.22,black);box(magazine,.1,.18,-.22,.025,.04,.16,gunlight,false);
 const muzzle=new THREE.PointLight(0xffb36b,0,5);muzzle.position.set(0,0,-.65);weapon.add(muzzle);
 const flash=new THREE.Mesh(new THREE.ConeGeometry(.12,.48,8),new THREE.MeshBasicMaterial({color:0xffc078,transparent:true,opacity:.9}));flash.rotation.x=-Math.PI/2;flash.position.set(0,0,-.72);weapon.add(flash);flash.visible=false;
 function updateAmmo(){document.getElementById('ammo').textContent=`CHARGE CELLS  ${ammo} / ${reserve}`}
-function damagePlayer(n){if(gameOver)return;healthValue=Math.max(0,healthValue-n);document.getElementById('health').textContent=healthValue;const d=document.getElementById('damage');d.style.opacity='.32';setTimeout(()=>d.style.opacity='0',180);if(healthValue<=0){gameOver=true;document.exitPointerLock?.();document.getElementById('dead').style.display='flex'}}
-function reload(){if(reloading||ammo===12||reserve<=0||gameOver)return;reloading=true;notify('RECHARGING WEAPON');setTimeout(()=>{let n=Math.min(12-ammo,reserve);ammo+=n;reserve-=n;updateAmmo();reloading=false},1150)}
-function fire(){if(!started||gameOver||reloading)return;if(ammo<=0){notify('NO CHARGE  /  PRESS R');return}ammo--;updateAmmo();weaponRecoil=.9;flash.visible=true;muzzle.intensity=4;weapon.position.z=-.82;setTimeout(()=>{flash.visible=false;muzzle.intensity=0;weapon.position.z=-.9},75);
- if(enemyAwake&&!enemyDead&&player.position.distanceTo(enemy.position)<15){
-  const front=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));const to=enemy.position.clone().sub(player.position).setY(0).normalize();
-  if(front.dot(to)>.82){enemyHP--;const h=document.getElementById('hitmark');h.style.opacity=1;setTimeout(()=>h.style.opacity=0,180);if(enemyHP<=0){enemyDead=true;enemy.visible=false;document.getElementById('threat').style.opacity=0;notify('HOSTILE NEUTRALIZED')} }
+function damagePlayer(n){
+ if(gameOver)return;
+ healthValue=Math.max(0,healthValue-n);document.getElementById('health').textContent=healthValue;
+ hitReact=1;hitSide=(Math.random()-.5)*2;
+ const d=document.getElementById('damage');d.style.opacity='.32';setTimeout(()=>d.style.opacity='0',180);
+ if(healthValue<=0){gameOver=true;document.exitPointerLock?.();document.getElementById('dead').style.display='flex'}
+}
+function reload(){
+ if(reloading||ammo===12||reserve<=0||gameOver)return;
+ reloading=true;reloadClock=0;reloadBlend=0;notify('RECHARGING WEAPON');
+}
+function fire(){
+ if(!started||gameOver||reloading)return;
+ if(ammo<=0){notify('NO CHARGE  /  PRESS R');return}
+ ammo--;updateAmmo();weaponRecoil=1;fireKick=1;flash.visible=true;muzzle.intensity=4;
+ weapon.position.z=-.82;
+ setTimeout(()=>{flash.visible=false;muzzle.intensity=0;weapon.position.z=-.9},75);
+ // Hits are evaluated against the actual camera ray, not a generous cone in front of the player.
+ // This makes aiming matter and prevents shooting enemies through walls or while looking away.
+ camera.updateMatrixWorld(true);enemy.updateMatrixWorld(true);
+ aimRaycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ const allHits=aimRaycaster.intersectObjects(scene.children,true);
+ const firstVisibleHit=allHits.find(h=>{
+  let node=h.object;
+  while(node&&node!==scene){if(node===player)return false;node=node.parent;}
+  return true;
+ });
+ if(enemyAwake&&!enemyDead&&firstVisibleHit&&enemyHitObjects.has(firstVisibleHit.object)&&firstVisibleHit.distance<aimRaycaster.far){
+  applyEnemyDamage(firstVisibleHit);
+ } else {
+  const mark=document.getElementById('hitmark');mark.style.opacity='0';
  }
 }
 document.getElementById('retry').onclick=()=>location.reload();
 document.getElementById('fire').onclick=fire;
+const aimButton=document.getElementById('aim');if(aimButton){aimButton.onpointerdown=e=>{e.preventDefault();aiming=true};aimButton.onpointerup=()=>aiming=false;aimButton.onpointerleave=()=>aiming=false;}
 document.addEventListener('keydown',e=>{if(e.code==='KeyR')reload()});
 document.addEventListener('mousedown',e=>{if(e.button===0&&started&&document.pointerLockElement===renderer.domElement)fire()});
-updateAmmo();
+updateAmmo();updateEnemyHUD();
 
 // door control panel
 
@@ -366,7 +447,11 @@ function nearPrompt(){let d=player.position.distanceTo(seal.position),dp=player.
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='ShiftLeft'||e.code==='ShiftRight')run=true});
 document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')run=false});
 document.addEventListener('click',()=>{if(started&&document.pointerLockElement!==renderer.domElement&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement)yaw-=e.movementX*.0025});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;lookPitch=THREE.MathUtils.clamp(lookPitch-e.movementY*.0018,-.48,.38)}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('mousedown',e=>{if(e.button===2&&started)aiming=true});
+document.addEventListener('mouseup',e=>{if(e.button===2)aiming=false});
+document.addEventListener('blur',()=>{aiming=false;run=false});
 document.addEventListener('pointerlockchange',()=>{});
 document.getElementById('begin').onclick=()=>{started=true;document.getElementById('start').style.display='none';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();notify('SIGNAL LOST  /  PROCEED WITH CAUTION')};
 window.__hwBooted = true;
@@ -382,40 +467,59 @@ function animateP03(dt,t,moveAmount,isRunning){
  const moving=moveAmount>.06;
  const phase=t*(isRunning?10.5:7.2);
  const stride=moving?Math.sin(phase):0;
- const bounce=moving?Math.abs(Math.sin(phase))*(isRunning?.055:.028):0;
+ const sprint=isRunning&&moving?1:0;
+ const aim=aiming?1:0;
+ const reloadTarget=reloading?1:0;
+ reloadBlend=reloading?Math.sin(THREE.MathUtils.clamp(reloadClock/1.55,0,1)*Math.PI):THREE.MathUtils.damp(reloadBlend,0,10,dt);
+ hitReact=Math.max(0,hitReact-dt*2.8);
+ fireKick=Math.max(0,fireKick-dt*7.5);
+ weaponRecoil=Math.max(0,weaponRecoil-dt*5.5);
+ const bounce=moving?Math.abs(Math.sin(phase))*(isRunning?.045:.022):0;
  const set=(name,axis,angle)=>{
-   if(!b[name]||!r[name])return;
-   b[name].quaternion.copy(r[name]).multiply(new THREE.Quaternion().setFromAxisAngle(axis,angle));
+  if(!b[name]||!r[name])return;
+  b[name].quaternion.copy(r[name]).multiply(new THREE.Quaternion().setFromAxisAngle(axis,angle));
  };
- // Alternating hip, knee and ankle articulation.
- set('Thigh.L',new THREE.Vector3(1,0,0),stride*.48);
- set('Thigh.R.001',new THREE.Vector3(1,0,0),-stride*.48);
- set('Shin.L',new THREE.Vector3(1,0,0),Math.max(0,-stride)*.72);
- set('Shin.R.001',new THREE.Vector3(1,0,0),Math.max(0,stride)*.72);
- set('Foot.L',new THREE.Vector3(1,0,0),-.12+Math.max(0,stride)*.22);
- set('Foot.R.001',new THREE.Vector3(1,0,0),-.12+Math.max(0,-stride)*.22);
- // Torso inertia and counter-swinging arms.
- set('Hips',new THREE.Vector3(0,0,1),moving?-stride*.035:0);
- set('Spine',new THREE.Vector3(1,0,0),moving?(isRunning?-.10:-.045):0);
- set('Chest',new THREE.Vector3(0,0,1),moving?-stride*.025:0);
- set('Shoulder.L',new THREE.Vector3(1,0,0),moving?-stride*.20:-.06);
- set('UpperArm.L',new THREE.Vector3(1,0,0),moving?-stride*.25:-.08);
- set('Forearm.L',new THREE.Vector3(1,0,0),-.16);
- // Right arm holds the weapon: keep it forward, with a small movement response.
- set('Shoulder.R.001',new THREE.Vector3(1,0,0),-.20+(moving?stride*.045:0));
- set('UpperArm.R.001',new THREE.Vector3(1,0,0),-.30+(moving?stride*.035:0));
- set('Forearm.R.001',new THREE.Vector3(1,0,0),-.12);
- // Head tracks the look direction relative to the body, with subtle helmet stabilization.
- let lookDelta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));
- lookDelta=THREE.MathUtils.clamp(lookDelta,-.85,.85);
- set('Neck',new THREE.Vector3(0,1,0),lookDelta*.48);
- set('Head',new THREE.Vector3(0,1,0),lookDelta*.52+Math.sin(t*1.1)*.018);
+ const X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1);
+ // Gait: opposite legs, knee lift, toe-off and ankle recovery.
+ const kneeL=Math.max(0,-stride),kneeR=Math.max(0,stride);
+ set('Thigh.L',X,stride*(.46+.10*sprint));
+ set('Thigh.R.001',X,-stride*(.46+.10*sprint));
+ set('Shin.L',X,kneeL*(.72+.22*sprint));
+ set('Shin.R.001',X,kneeR*(.72+.22*sprint));
+ set('Foot.L',X,-.10+Math.max(0,stride)*.24-kneeL*.12);
+ set('Foot.R.001',X,-.10+Math.max(0,-stride)*.24-kneeR*.12);
+ // Weight transfer, breathing and sprint lean.
+ set('Hips',Z,moving?-stride*.035:Math.sin(t*1.25)*.008);
+ set('Spine',X,(moving?-.035:0)-sprint*.13+Math.sin(t*1.4)*.012);
+ set('Chest',Z,moving?-stride*.025:0);
+ // Left arm counter-swings while walking, then supports the weapon while aiming/reloading.
+ set('Shoulder.L',X,THREE.MathUtils.lerp(moving?-stride*.18:-.05,-.42,aim)+reloadBlend*.62-hitReact*.16);
+ set('UpperArm.L',X,THREE.MathUtils.lerp(moving?-stride*.22:-.08,-.72,aim)+reloadBlend*.78);
+ set('Forearm.L',X,THREE.MathUtils.lerp(-.12,-.95,aim)+reloadBlend*-.42);
+ // Right arm holds the weapon. Recoil drives the shoulder and elbow backward.
+ set('Shoulder.R.001',X,-.20+aim*.10+fireKick*.12+hitReact*.14);
+ set('UpperArm.R.001',X,-.30+aim*.08+fireKick*.24+reloadBlend*.22);
+ set('Forearm.R.001',X,-.12+fireKick*.32+reloadBlend*.12);
+ // Head/helmet follows both horizontal and vertical look, with a small stabilization lag.
+ const lookDelta=THREE.MathUtils.clamp(Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y)),-.85,.85);
+ if(b.Neck&&r.Neck){const qYaw=new THREE.Quaternion().setFromAxisAngle(Y,lookDelta*.42);const qPitch=new THREE.Quaternion().setFromAxisAngle(X,-lookPitch*.36);b.Neck.quaternion.copy(r.Neck).multiply(qYaw).multiply(qPitch);}
+ if(b.Head&&r.Head){const hYaw=new THREE.Quaternion().setFromAxisAngle(Y,lookDelta*.58+Math.sin(t*1.1)*.012);const hPitch=new THREE.Quaternion().setFromAxisAngle(X,-lookPitch*.64);b.Head.quaternion.copy(r.Head).multiply(hYaw).multiply(hPitch);}
+ // Local model bob keeps the collision/root position planted on the deck.
+ suitRig.model.position.y=bounce;
  if(suitRig.heldWeapon){
-   weaponRecoil=Math.max(0,weaponRecoil-dt*5.5);
-   suitRig.heldWeapon.rotation.x=-Math.PI/2-weaponRecoil*.18;
-   suitRig.heldWeapon.position.z=.12+weaponRecoil*.035;
+  suitRig.heldWeapon.rotation.x=-Math.PI/2-weaponRecoil*.24+reloadBlend*.12;
+  suitRig.heldWeapon.position.set(.025+.02*reloadBlend,.025-.035*reloadBlend,.12+weaponRecoil*.045);
  }
- player.position.y=bounce;
+ // Magazine release and reseat. The mounted world weapon mirrors the camera weapon's reload motion.
+ if(magazine){
+  magazine.position.y=-.16-.24*reloadBlend;
+  magazine.rotation.x=.18*reloadBlend;
+ }
+ // Timed reload with a brief magazine-hand interaction pose.
+ if(reloading){
+  reloadClock+=dt;
+  if(reloadClock>1.55){const n=Math.min(12-ammo,reserve);ammo+=n;reserve-=n;updateAmmo();reloading=false;reloadClock=0;notify('WEAPON READY');}
+ }
 }
 let clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;if(suitMixer)suitMixer.update(dt);
@@ -424,19 +528,48 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  let len=Math.hypot(forward,strafe);if(len>1){forward/=len;strafe/=len}
  let speed=(run?5.2:2.8);let dx=Math.sin(yaw)*forward+Math.cos(yaw)*strafe,dz=-Math.cos(yaw)*forward+Math.sin(yaw)*strafe;
  player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-3.8,3.8);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,4);
- if(len>.05){player.rotation.y=Math.atan2(dx,-dz)}\n animateP03(dt,t,len,run);
+ if(len>.05){player.rotation.y=Math.atan2(dx,-dz)}
+ animateP03(dt,t,len,run);
  // follow camera
  let target=new THREE.Vector3(player.position.x,player.position.y+1.7,player.position.z);
- let camOffset=new THREE.Vector3(Math.sin(yaw)*3.7,2.25,Math.cos(yaw)*3.7);
- let desired=target.clone().add(camOffset);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y-.05,target.z-3.5);
+ let camDistance=aiming?2.45:3.7;let camOffset=new THREE.Vector3(Math.sin(yaw)*camDistance,aiming?1.95:2.25,Math.cos(yaw)*camDistance);
+ let desired=target.clone().add(camOffset);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target.x+Math.sin(yaw)*1.2,target.y-.05+lookPitch*2.0,target.z-3.5+Math.cos(yaw)*1.2);
  // hostile encounter: the silhouette wakes when the player approaches the mid-corridor
- if(!enemyAwake&&player.position.z<-12){enemyAwake=true;enemy.visible=true;document.getElementById('threat').style.opacity=1;notify('MOTION DETECTED  /  UNKNOWN LIFE SIGN');}
- if(enemyAwake&&!enemyDead&&!gameOver){
-   const toPlayer=player.position.clone().sub(enemy.position);toPlayer.y=0;const ed=toPlayer.length();
-   if(ed>1.45){toPlayer.normalize();enemy.position.addScaledVector(toPlayer,dt*(ed<10?1.35:.65));enemy.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
-   if(ed<1.65){damagePlayer(13);enemy.position.addScaledVector(toPlayer,-.45);}
+ if(!enemyAwake&&player.position.z<-12){enemyAwake=true;enemy.visible=true;document.getElementById('threat').style.opacity=1;updateEnemyHUD();notify('MOTION DETECTED  /  UNKNOWN LIFE SIGN');}
+ if(enemyAwake&&!gameOver){
+   if(enemyDying){
+    enemyDeathClock+=dt;
+    enemy.rotation.z=THREE.MathUtils.damp(enemy.rotation.z,-1.28,5,dt);
+    enemy.position.y=THREE.MathUtils.damp(enemy.position.y,-.35,5,dt);
+    const k=THREE.MathUtils.clamp(1-enemyDeathClock/.85,0,1);
+    enemy.scale.set(enemyBaseScale.x,enemyBaseScale.y*k,enemyBaseScale.z);
+    if(enemyDeathClock>.9){enemy.visible=false;enemyDying=false;document.getElementById('threat').style.opacity=0;}
+   } else if(!enemyDead){
+    enemyStun=Math.max(0,enemyStun-dt);
+    // Asymmetric gait: the creature never moves like a clean humanoid.
+    const gait=t*7.2;
+    const stride=enemyStun>0?.12:Math.min(1,enemy.position.distanceTo(player.position)/4)*.58;
+    leftLeg.rotation.x=Math.sin(gait)*stride;
+    rightLeg.rotation.x=-Math.sin(gait)*stride*.82;
+    leftArm.rotation.x=-Math.sin(gait)*stride*.72;
+    rightArm.rotation.x=Math.sin(gait)*stride*.9;
+    torso.rotation.x=enemyStun>0?-.18:Math.sin(gait*2)*.035;
+    head.rotation.x=Math.sin(t*2.7)*.07;
+    head.rotation.z=Math.sin(t*1.9)*.08;enemyFlash=Math.max(0,enemyFlash-dt);
+    if(enemyFlash<=0)enemy.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive){o.material.emissive.setHex(0x000000);o.material.emissiveIntensity=0;}});
+    if(enemyStun>0){
+     enemy.position.addScaledVector(enemyKnockback,dt);
+     enemyKnockback.multiplyScalar(Math.pow(.08,dt));
+     enemy.rotation.z=THREE.MathUtils.damp(enemy.rotation.z,(Math.random()-.5)*.12,8,dt);
+    } else {
+     const toPlayer=player.position.clone().sub(enemy.position);toPlayer.y=0;const ed=toPlayer.length();
+     if(ed>1.45){toPlayer.normalize();enemy.position.addScaledVector(toPlayer,dt*(ed<10?1.35:.65));enemy.rotation.y=Math.atan2(toPlayer.x,toPlayer.z);}
+     if(ed<1.65){damagePlayer(13);enemy.position.addScaledVector(toPlayer,-.45);}
+     enemy.rotation.z=THREE.MathUtils.damp(enemy.rotation.z,Math.sin(t*5)*.025,4,dt);
+    }
+   }
  }
- weapon.visible=started&&!gameOver;
+ weapon.visible=started&&!gameOver&&!suitRig; // first-person fallback only; the GLB carries the world-space weapon
  weapon.position.y=-.48+Math.sin(t*7)*.008*(len>.05?1:0);
  // subtle machinery lighting
  warm.intensity=2.1+Math.sin(t*2.1)*.25;blue.intensity=1.25+Math.sin(t*1.4)*.18;
