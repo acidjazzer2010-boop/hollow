@@ -214,6 +214,8 @@ for(let z=1;z>-32;z-=4){
 const player=new THREE.Group();scene.add(player);player.position.set(-1.25,0,2.5);
 const fallbackSuit=new THREE.Group();player.add(fallbackSuit);
 let suitMixer=null;
+let suitRig=null;
+let weaponRecoil=0;
 const suitLoader=new GLTFLoader();
 suitLoader.load(new URL('./models/suit_p03.glb',window.location.href).href,(gltf)=>{
   const suitModel=gltf.scene;
@@ -237,11 +239,41 @@ suitLoader.load(new URL('./models/suit_p03.glb',window.location.href).href,(gltf
   });
   player.remove(fallbackSuit);
   player.add(suitModel);
+
+  // The uploaded GLB has a 54-node humanoid skeleton but no baked animation clips.
+  // Drive its actual bones procedurally so the suit follows player movement and look input.
+  const boneNames=[
+    'Head','Neck','Chest','Spine','Hips',
+    'Thigh.L','Shin.L','Foot.L','Thigh.R.001','Shin.R.001','Foot.R.001',
+    'Shoulder.L','UpperArm.L','Forearm.L','Shoulder.R.001','UpperArm.R.001','Forearm.R.001',
+    'ValveBiped.Bip01_R_Hand','ValveBiped.Bip01_L_Hand'
+  ];
+  const bones={};
+  suitModel.traverse((node)=>{
+    if(node.isBone || boneNames.includes(node.name)) bones[node.name]=node;
+    if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}
+  });
+  const rest={};
+  Object.keys(bones).forEach(name=>rest[name]=bones[name].quaternion.clone());
+
+  // A world-space copy of the gameplay weapon is mounted to the right hand.
+  // The camera weapon remains as the first-person aiming/feedback layer.
+  let heldWeapon=null;
+  const rightHand=bones['ValveBiped.Bip01_R_Hand'];
+  if(rightHand && typeof weapon!=='undefined'){
+    heldWeapon=weapon.clone(true);
+    heldWeapon.name='P03_Handheld_Weapon';
+    heldWeapon.position.set(0.025,0.025,0.12);
+    heldWeapon.rotation.set(-Math.PI/2,0,Math.PI);
+    heldWeapon.scale.setScalar(.62);
+    rightHand.add(heldWeapon);
+  }
+  suitRig={bones,rest,heldWeapon,walkPhase:0};
   if(gltf.animations && gltf.animations.length){
     suitMixer=new THREE.AnimationMixer(suitModel);
     gltf.animations.forEach((clip)=>suitMixer.clipAction(clip).play());
   }
-  console.info('[HOLLOW WAKE] suit_p03.glb loaded',gltf.animations.length,'animations');
+  console.info('[HOLLOW WAKE] P-03 rig ready; bones:',Object.keys(bones).length,'clips:',gltf.animations.length);
 },undefined,(error)=>{
   console.error('[HOLLOW WAKE] Failed to load ./models/suit_p03.glb',error);
   notify('P-03 MODEL MISSING  /  USING BACKUP SUIT');
@@ -295,7 +327,7 @@ const flash=new THREE.Mesh(new THREE.ConeGeometry(.12,.48,8),new THREE.MeshBasic
 function updateAmmo(){document.getElementById('ammo').textContent=`CHARGE CELLS  ${ammo} / ${reserve}`}
 function damagePlayer(n){if(gameOver)return;healthValue=Math.max(0,healthValue-n);document.getElementById('health').textContent=healthValue;const d=document.getElementById('damage');d.style.opacity='.32';setTimeout(()=>d.style.opacity='0',180);if(healthValue<=0){gameOver=true;document.exitPointerLock?.();document.getElementById('dead').style.display='flex'}}
 function reload(){if(reloading||ammo===12||reserve<=0||gameOver)return;reloading=true;notify('RECHARGING WEAPON');setTimeout(()=>{let n=Math.min(12-ammo,reserve);ammo+=n;reserve-=n;updateAmmo();reloading=false},1150)}
-function fire(){if(!started||gameOver||reloading)return;if(ammo<=0){notify('NO CHARGE  /  PRESS R');return}ammo--;updateAmmo();flash.visible=true;muzzle.intensity=4;weapon.position.z=-.82;setTimeout(()=>{flash.visible=false;muzzle.intensity=0;weapon.position.z=-.9},75);
+function fire(){if(!started||gameOver||reloading)return;if(ammo<=0){notify('NO CHARGE  /  PRESS R');return}ammo--;updateAmmo();weaponRecoil=.9;flash.visible=true;muzzle.intensity=4;weapon.position.z=-.82;setTimeout(()=>{flash.visible=false;muzzle.intensity=0;weapon.position.z=-.9},75);
  if(enemyAwake&&!enemyDead&&player.position.distanceTo(enemy.position)<15){
   const front=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));const to=enemy.position.clone().sub(player.position).setY(0).normalize();
   if(front.dot(to)>.82){enemyHP--;const h=document.getElementById('hitmark');h.style.opacity=1;setTimeout(()=>h.style.opacity=0,180);if(enemyHP<=0){enemyDead=true;enemy.visible=false;document.getElementById('threat').style.opacity=0;notify('HOSTILE NEUTRALIZED')} }
@@ -344,6 +376,47 @@ let joy={x:0,y:0},stick=document.getElementById('stick'),nub=document.getElement
 stick.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 stick.addEventListener('touchmove',e=>{e.preventDefault();let r=stick.getBoundingClientRect(),t=e.touches[0],dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39;if(len>max){dx*=max/len;dy*=max/len}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`},{passive:false});
 stick.addEventListener('touchend',()=>{joy.x=joy.y=0;nub.style.transform='translate(0,0)'});
+function animateP03(dt,t,moveAmount,isRunning){
+ if(!suitRig)return;
+ const b=suitRig.bones,r=suitRig.rest;
+ const moving=moveAmount>.06;
+ const phase=t*(isRunning?10.5:7.2);
+ const stride=moving?Math.sin(phase):0;
+ const bounce=moving?Math.abs(Math.sin(phase))*(isRunning?.055:.028):0;
+ const set=(name,axis,angle)=>{
+   if(!b[name]||!r[name])return;
+   b[name].quaternion.copy(r[name]).multiply(new THREE.Quaternion().setFromAxisAngle(axis,angle));
+ };
+ // Alternating hip, knee and ankle articulation.
+ set('Thigh.L',new THREE.Vector3(1,0,0),stride*.48);
+ set('Thigh.R.001',new THREE.Vector3(1,0,0),-stride*.48);
+ set('Shin.L',new THREE.Vector3(1,0,0),Math.max(0,-stride)*.72);
+ set('Shin.R.001',new THREE.Vector3(1,0,0),Math.max(0,stride)*.72);
+ set('Foot.L',new THREE.Vector3(1,0,0),-.12+Math.max(0,stride)*.22);
+ set('Foot.R.001',new THREE.Vector3(1,0,0),-.12+Math.max(0,-stride)*.22);
+ // Torso inertia and counter-swinging arms.
+ set('Hips',new THREE.Vector3(0,0,1),moving?-stride*.035:0);
+ set('Spine',new THREE.Vector3(1,0,0),moving?(isRunning?-.10:-.045):0);
+ set('Chest',new THREE.Vector3(0,0,1),moving?-stride*.025:0);
+ set('Shoulder.L',new THREE.Vector3(1,0,0),moving?-stride*.20:-.06);
+ set('UpperArm.L',new THREE.Vector3(1,0,0),moving?-stride*.25:-.08);
+ set('Forearm.L',new THREE.Vector3(1,0,0),-.16);
+ // Right arm holds the weapon: keep it forward, with a small movement response.
+ set('Shoulder.R.001',new THREE.Vector3(1,0,0),-.20+(moving?stride*.045:0));
+ set('UpperArm.R.001',new THREE.Vector3(1,0,0),-.30+(moving?stride*.035:0));
+ set('Forearm.R.001',new THREE.Vector3(1,0,0),-.12);
+ // Head tracks the look direction relative to the body, with subtle helmet stabilization.
+ let lookDelta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));
+ lookDelta=THREE.MathUtils.clamp(lookDelta,-.85,.85);
+ set('Neck',new THREE.Vector3(0,1,0),lookDelta*.48);
+ set('Head',new THREE.Vector3(0,1,0),lookDelta*.52+Math.sin(t*1.1)*.018);
+ if(suitRig.heldWeapon){
+   weaponRecoil=Math.max(0,weaponRecoil-dt*5.5);
+   suitRig.heldWeapon.rotation.x=-Math.PI/2-weaponRecoil*.18;
+   suitRig.heldWeapon.position.z=.12+weaponRecoil*.035;
+ }
+ player.position.y=bounce;
+}
 let clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;if(suitMixer)suitMixer.update(dt);
  // camera-relative movement
@@ -351,7 +424,7 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  let len=Math.hypot(forward,strafe);if(len>1){forward/=len;strafe/=len}
  let speed=(run?5.2:2.8);let dx=Math.sin(yaw)*forward+Math.cos(yaw)*strafe,dz=-Math.cos(yaw)*forward+Math.sin(yaw)*strafe;
  player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-3.8,3.8);player.position.z=THREE.MathUtils.clamp(player.position.z,-30,4);
- if(len>.05){player.rotation.y=Math.atan2(dx,-dz);player.position.y=Math.abs(Math.sin(t*(run?13:8)))*.035}
+ if(len>.05){player.rotation.y=Math.atan2(dx,-dz)}\n animateP03(dt,t,len,run);
  // follow camera
  let target=new THREE.Vector3(player.position.x,player.position.y+1.7,player.position.z);
  let camOffset=new THREE.Vector3(Math.sin(yaw)*3.7,2.25,Math.cos(yaw)*3.7);
