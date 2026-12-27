@@ -48,32 +48,30 @@ button{font:600 13px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:#08100
 <div id="touch"><div id="stick"><div id="nub"></div></div><div id="actions"><button id="run">RUN</button><button id="use">USE</button><button id="fire">FIRE</button></div></div>
 <script>
 window.__hwBooted = false;
-function showBootError(message){
+window.addEventListener('error', function(){
   var box=document.getElementById('boot-error');
-  if(box){box.style.display='block';box.textContent='Ошибка запуска: '+message;}
-}
-window.addEventListener('error', function(e){
-  if(e && (e.filename || e.message)) showBootError((e.message || 'Ошибка JavaScript')+(e.filename ? ' ['+e.filename.split('/').pop()+']' : ''));
+  if(box){box.style.display='block';box.textContent='Ошибка загрузки игрового движка. Проверьте интернет и запуск через http://localhost, а не через file://.';}
 });
-window.addEventListener('unhandledrejection', function(e){
-  var reason=e && e.reason;
-  showBootError(reason && reason.message ? reason.message : String(reason || 'Не удалось загрузить модуль или ресурс'));
+window.addEventListener('unhandledrejection', function(){
+  var box=document.getElementById('boot-error');
+  if(box){box.style.display='block';box.textContent='Не удалось загрузить ресурсы игры. Проверьте интернет и запуск через локальный сервер.';}
 });
 document.addEventListener('DOMContentLoaded', function(){
   var b=document.getElementById('begin');
   if(b)b.addEventListener('click',function(){setTimeout(function(){
-    if(!window.__hwBooted){var box=document.getElementById('boot-error');if(box){box.style.display='block';box.textContent='Игровой модуль не запустился. Вероятнее всего, браузер заблокировал Three.js при открытии HTML напрямую. Запустите папку через локальный сервер (http://localhost:8000).';}}
+    if(!window.__hwBooted){var box=document.getElementById('boot-error');if(box){box.style.display='block';box.textContent='Игровой модуль не запустился. Проверьте подключение к Three.js и ошибки загрузки ресурсов в консоли браузера.';}}
   },500);},true);
 });
 </script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { SSAOPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/SSAOPass.js';
-import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
-import { EXRLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/EXRLoader.js';
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07100f);scene.fog=new THREE.FogExp2(0x07100f,.038);
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,180);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -212,29 +210,63 @@ for(let z=1;z>-32;z-=4){
   strip.material=emissiveAmber;
  }
 }
-// player suit
+// Player root: movement/collision stays on this group; visual suit is loaded from GLB.
 const player=new THREE.Group();scene.add(player);player.position.set(-1.25,0,2.5);
+const fallbackSuit=new THREE.Group();player.add(fallbackSuit);
+let suitMixer=null;
+const suitLoader=new GLTFLoader();
+suitLoader.load(new URL('./models/suit_p03.glb',window.location.href).href,(gltf)=>{
+  const suitModel=gltf.scene;
+  suitModel.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(suitModel);
+  const size=bounds.getSize(new THREE.Vector3());
+  if(size.y>0){
+    const scale=2.35/size.y;
+    suitModel.scale.setScalar(scale);
+    suitModel.updateMatrixWorld(true);
+    const scaledBounds=new THREE.Box3().setFromObject(suitModel);
+    const center=scaledBounds.getCenter(new THREE.Vector3());
+    suitModel.position.x-=center.x;
+    suitModel.position.z-=center.z;
+    suitModel.position.y-=scaledBounds.min.y;
+  }
+  // Standard glTF character assets often face +Z; the game character faces -Z.
+  suitModel.rotation.y=Math.PI;
+  suitModel.traverse((node)=>{
+    if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}
+  });
+  player.remove(fallbackSuit);
+  player.add(suitModel);
+  if(gltf.animations && gltf.animations.length){
+    suitMixer=new THREE.AnimationMixer(suitModel);
+    gltf.animations.forEach((clip)=>suitMixer.clipAction(clip).play());
+  }
+  console.info('[HOLLOW WAKE] suit_p03.glb loaded',gltf.animations.length,'animations');
+},undefined,(error)=>{
+  console.error('[HOLLOW WAKE] Failed to load ./models/suit_p03.glb',error);
+  notify('P-03 MODEL MISSING  /  USING BACKUP SUIT');
+});
 const suit=mat(0x414d43,.55,.72),black=mat(0x101918,.5,.55),ivory=mat(0x8a927e,.65,.35);
 function part(parent,x,y,z,sx,sy,sz,m){return box(parent,x,y,z,sx,sy,sz,m)}
-part(player,0,1.25,0,.82,1.05,.48,suit);part(player,0,1.85,.02,.65,.62,.58,ivory);
-part(player,0,2.22,.04,.55,.42,.48,black);part(player,0,2.2,.3,.4,.15,.05,glass);
-part(player,-.52,1.28,0,.25,.9,.35,black);part(player,.52,1.28,0,.25,.9,.35,black);
-part(player,-.48,.65,0,.28,.7,.34,suit);part(player,.48,.65,0,.28,.7,.34,suit);
-part(player,-.48,.18,.04,.32,.25,.5,black);part(player,.48,.18,.04,.32,.25,.5,black);
-part(player,0,1.25,-.36,.62,.82,.22,black);part(player,-.02,1.3,-.49,.42,.25,.08,ivory);
-part(player,-.03,1.3,-.54,.28,.08,.03,black);
-part(player,-.53,1.95,0,.28,.3,.3,trim);part(player,.53,1.95,0,.28,.3,.3,trim);
-part(player,-.62,1.25,.04,.22,.45,.28,ivory);part(player,.62,1.25,.04,.22,.45,.28,ivory);
-part(player,.63,1.3,.2,.06,.24,.04,amber);
+part(fallbackSuit,0,1.25,0,.82,1.05,.48,suit);part(fallbackSuit,0,1.85,.02,.65,.62,.58,ivory);
+part(fallbackSuit,0,2.22,.04,.55,.42,.48,black);part(fallbackSuit,0,2.2,.3,.4,.15,.05,glass);
+part(fallbackSuit,-.52,1.28,0,.25,.9,.35,black);part(fallbackSuit,.52,1.28,0,.25,.9,.35,black);
+part(fallbackSuit,-.48,.65,0,.28,.7,.34,suit);part(fallbackSuit,.48,.65,0,.28,.7,.34,suit);
+part(fallbackSuit,-.48,.18,.04,.32,.25,.5,black);part(fallbackSuit,.48,.18,.04,.32,.25,.5,black);
+part(fallbackSuit,0,1.25,-.36,.62,.82,.22,black);part(fallbackSuit,-.02,1.3,-.49,.42,.25,.08,ivory);
+part(fallbackSuit,-.03,1.3,-.54,.28,.08,.03,black);
+part(fallbackSuit,-.53,1.95,0,.28,.3,.3,trim);part(fallbackSuit,.53,1.95,0,.28,.3,.3,trim);
+part(fallbackSuit,-.62,1.25,.04,.22,.45,.28,ivory);part(fallbackSuit,.62,1.25,.04,.22,.45,.28,ivory);
+part(fallbackSuit,.63,1.3,.2,.06,.24,.04,amber);
 // Armor paneling, fasteners, ribbed life-support pack and small status LEDs.
 for(let side of [-1,1]){
- part(player,side*.37,1.48,.255,.19,.28,.045,trim);
- for(let j=0;j<4;j++)cyl(player,side*.39,1.39+j*.065,.285,.018,.018,.025,black,'z');
+ part(fallbackSuit,side*.37,1.48,.255,.19,.28,.045,trim);
+ for(let j=0;j<4;j++)cyl(fallbackSuit,side*.39,1.39+j*.065,.285,.018,.018,.025,black,'z');
 }
-for(let j=0;j<5;j++)part(player,-.02,1.05-j*.12,-.49,.48,.025,.035,trim);
+for(let j=0;j<5;j++)part(fallbackSuit,-.02,1.05-j*.12,-.49,.48,.025,.035,trim);
 const lifeLED= new THREE.MeshStandardMaterial({color:0x75d3c2,emissive:0x38bda8,emissiveIntensity:2});
-part(player,-.28,1.73,.3,.055,.055,.025,lifeLED);part(player,.28,1.73,.3,.055,.055,.025,amber);
-const labelCanvas=document.createElement('canvas');labelCanvas.width=256;labelCanvas.height=128;let ctx=labelCanvas.getContext('2d');ctx.fillStyle='#18221f';ctx.fillRect(0,0,256,128);ctx.fillStyle='#d5d9c8';ctx.font='bold 54px monospace';ctx.fillText('P-03',25,83);let labelTex=new THREE.CanvasTexture(labelCanvas);let label=new THREE.Mesh(new THREE.PlaneGeometry(.5,.25),new THREE.MeshBasicMaterial({map:labelTex,transparent:true}));label.position.set(-.04,1.35,-.61);player.add(label);
+part(fallbackSuit,-.28,1.73,.3,.055,.055,.025,lifeLED);part(fallbackSuit,.28,1.73,.3,.055,.055,.025,amber);
+const labelCanvas=document.createElement('canvas');labelCanvas.width=256;labelCanvas.height=128;let ctx=labelCanvas.getContext('2d');ctx.fillStyle='#18221f';ctx.fillRect(0,0,256,128);ctx.fillStyle='#d5d9c8';ctx.font='bold 54px monospace';ctx.fillText('P-03',25,83);let labelTex=new THREE.CanvasTexture(labelCanvas);let label=new THREE.Mesh(new THREE.PlaneGeometry(.5,.25),new THREE.MeshBasicMaterial({map:labelTex,transparent:true}));label.position.set(-.04,1.35,-.61);fallbackSuit.add(label);
 // access seal collectible
 const seal=new THREE.Group();seal.position.set(1.3,.65,-13);scene.add(seal);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(.32,.055,10,32),amber);seal.add(ring);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.2),glass);seal.add(core);
@@ -313,7 +345,7 @@ stick.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 stick.addEventListener('touchmove',e=>{e.preventDefault();let r=stick.getBoundingClientRect(),t=e.touches[0],dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39;if(len>max){dx*=max/len;dy*=max/len}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`},{passive:false});
 stick.addEventListener('touchend',()=>{joy.x=joy.y=0;nub.style.transform='translate(0,0)'});
 let clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;if(suitMixer)suitMixer.update(dt);
  // camera-relative movement
  let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y,strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;
  let len=Math.hypot(forward,strafe);if(len>1){forward/=len;strafe/=len}
